@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import copy
+import io
 import json
+from pathlib import Path
 import re
 from typing import List, Tuple
 
 from pydantic import BaseModel, Field
 
 from services import ai_tailor
+
+MAX_IMPORT_FILES = 5
+MAX_IMPORT_TOTAL_BYTES = 10 * 1024 * 1024  # 10 MB total
+ALLOWED_IMPORT_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
 
 
 class ParsedProject(BaseModel):
@@ -189,6 +195,76 @@ def _sanitize_parsed(raw: dict, raw_text: str, existing_data: dict) -> dict:
     }
 
 
+def extract_text_from_file(filename: str, raw_bytes: bytes) -> str:
+    """Extract readable plain text from a single .pdf, .docx, .txt, or .md file."""
+    clean_name = (filename or "").strip()
+    ext = Path(clean_name).suffix.lower()
+    if ext not in ALLOWED_IMPORT_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported file type for '{clean_name}'. Allowed: .pdf, .docx, .txt, .md."
+        )
+    if not raw_bytes:
+        raise ValueError(f"File '{clean_name}' is empty.")
+
+    if ext == ".pdf":
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        text = "\n\n".join((page.extract_text() or "").strip() for page in reader.pages)
+    elif ext == ".docx":
+        import docx
+
+        doc = docx.Document(io.BytesIO(raw_bytes))
+        parts = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                row_txt = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
+                if row_txt:
+                    parts.append(row_txt)
+        text = "\n".join(parts)
+    else:
+        text = raw_bytes.decode("utf-8", errors="replace")
+
+    text = text.strip()
+    if not text:
+        raise ValueError(f"No readable text could be extracted from '{clean_name}'.")
+    return text
+
+
+class ImportSizeLimitError(ValueError):
+    """Raised when uploaded files exceed the total size limit."""
+
+
+def combine_extracted_files(files: List[Tuple[str, bytes]]) -> Tuple[str, List[dict]]:
+    """Validate count/size/types, extract text from each file, and concatenate with SOURCE headers."""
+    valid_files = [(name, data) for name, data in files if (name or "").strip()]
+    if not valid_files:
+        raise ValueError("Please attach at least one file (.pdf, .docx, .txt, or .md).")
+    if len(valid_files) > MAX_IMPORT_FILES:
+        raise ValueError(f"Too many files ({len(valid_files)}). Maximum is {MAX_IMPORT_FILES} files per import.")
+
+    total_bytes = sum(len(data or b"") for _, data in valid_files)
+    if total_bytes > MAX_IMPORT_TOTAL_BYTES:
+        raise ImportSizeLimitError(
+            f"Combined file size ({total_bytes / (1024 * 1024):.1f} MB) exceeds the 10 MB limit."
+        )
+
+    sections: List[str] = []
+    meta: List[dict] = []
+    for name, raw_bytes in valid_files:
+        safe_name = Path(name).name
+        extracted = extract_text_from_file(safe_name, raw_bytes)
+        sections.append(f"--- SOURCE: {safe_name} ---\n{extracted}")
+        meta.append({
+            "filename": safe_name,
+            "size_bytes": len(raw_bytes),
+            "char_count": len(extracted),
+        })
+
+    combined = "\n\n".join(sections)
+    return combined, meta
+
+
 def parse_unstructured_input(raw_text: str, existing_data: dict) -> dict:
     """Use Gemini structured output to extract new master_data entries without saving."""
     cleaned_input = (raw_text or "").strip()
@@ -208,7 +284,7 @@ EXISTING PROJECT NAMES (for context — avoid duplicating unless the user clearl
 
 UNSTRUCTURED INPUT TEXT:
 \"\"\"
-{cleaned_input[:16000]}
+{cleaned_input[:32000]}
 \"\"\"
 
 Remember:

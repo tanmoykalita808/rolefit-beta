@@ -25,18 +25,43 @@ MAX_CRITIC_RETRIES = 2
 MIN_ATS_SCORE_FOR_BOOST = 60
 DEFAULT_ACCENT_HEX = "1E5AA8"
 
-# Thread-safe per-request Gemini API key override for Hosted Beta (BYOK) mode
+# Thread-safe per-request Gemini API key, model & beta-key flag for Hosted Beta Mode
 _REQUEST_API_KEY: ContextVar[Optional[str]] = ContextVar("rolefit_request_api_key", default=None)
+_REQUEST_MODEL: ContextVar[Optional[str]] = ContextVar("rolefit_request_model", default=None)
+_USING_BETA_KEY: ContextVar[bool] = ContextVar("rolefit_using_beta_key", default=False)
+
+BETA_QUOTA_MESSAGE = (
+    "Free beta quota is temporarily busy. Wait 30 seconds or add your own free Gemini API key in Settings."
+)
+
+
+class BetaRateLimitError(RuntimeError):
+    """Raised when the shared free beta Gemini key hits a 429 rate-limit error."""
+
+
+@contextmanager
+def use_ai_context(
+    api_key: Optional[str],
+    model: Optional[str] = None,
+    using_beta_key: bool = False,
+) -> Iterator[None]:
+    """Scope per-request Gemini credentials, model override, and beta flag safely across threads."""
+    t_key = _REQUEST_API_KEY.set((api_key or "").strip() or None)
+    t_model = _REQUEST_MODEL.set((model or "").strip() or None)
+    t_beta = _USING_BETA_KEY.set(bool(using_beta_key))
+    try:
+        yield
+    finally:
+        _REQUEST_API_KEY.reset(t_key)
+        _REQUEST_MODEL.reset(t_model)
+        _USING_BETA_KEY.reset(t_beta)
 
 
 @contextmanager
 def use_api_key(api_key: Optional[str]) -> Iterator[None]:
-    """Scope a per-request Gemini API key safely across concurrent requests."""
-    token = _REQUEST_API_KEY.set((api_key or "").strip() or None)
-    try:
+    """Backward-compatible helper scoping a per-request Gemini API key."""
+    with use_ai_context(api_key=api_key, model=None, using_beta_key=False):
         yield
-    finally:
-        _REQUEST_API_KEY.reset(token)
 
 
 # ---------------------------------------------------------------------------
@@ -252,10 +277,23 @@ def _call_gemini_structured(
     from google.genai import types
 
     client = _build_client()
+    using_beta = _USING_BETA_KEY.get()
+    request_model = (_REQUEST_MODEL.get() or "").strip()
+
     candidates: List[str] = []
-    for m in [config.GEMINI_MODEL, *config.GEMINI_FALLBACK_MODELS]:
-        if m and m not in candidates:
-            candidates.append(m)
+    if using_beta:
+        # Force lightweight model on the shared beta key (never fall back to heavier models).
+        candidates = [config.FREE_BETA_MODEL]
+    elif request_model:
+        # User-supplied BYOK model (or explicit request override).
+        candidates = [request_model]
+        for m in config.GEMINI_FALLBACK_MODELS:
+            if m and m not in candidates:
+                candidates.append(m)
+    else:
+        for m in [config.GEMINI_MODEL, *config.GEMINI_FALLBACK_MODELS]:
+            if m and m not in candidates:
+                candidates.append(m)
 
     gen_config = types.GenerateContentConfig(
         system_instruction=system_instruction,
@@ -265,6 +303,7 @@ def _call_gemini_structured(
     )
 
     last_exc: Optional[Exception] = None
+    saw_rate_limit = False
     for idx, model_name in enumerate(candidates):
         for attempt in range(2):
             try:
@@ -283,17 +322,22 @@ def _call_gemini_structured(
             except Exception as exc:
                 last_exc = exc
                 msg = str(exc)
-                is_transient = any(
-                    tok in msg
-                    for tok in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "high demand", "rate limit")
+                is_rate_limit = any(tok in msg for tok in ("429", "RESOURCE_EXHAUSTED", "rate limit"))
+                is_transient = is_rate_limit or any(
+                    tok in msg for tok in ("503", "UNAVAILABLE", "high demand")
                 )
+                if is_rate_limit:
+                    saw_rate_limit = True
                 if not is_transient:
                     raise
                 if attempt == 0:
-                    time.sleep(1.5 if "429" in msg or "RESOURCE_EXHAUSTED" in msg else 1.2)
+                    time.sleep(1.5 if is_rate_limit else 1.2)
                     continue
         if idx < len(candidates) - 1:
             time.sleep(0.8)
+
+    if using_beta and saw_rate_limit:
+        raise BetaRateLimitError(BETA_QUOTA_MESSAGE)
 
     raise RuntimeError(
         f"All Gemini models are temporarily unavailable ({', '.join(candidates)}). "

@@ -31,7 +31,9 @@ HOSTED_OUTPUT_ROOT = Path(os.getenv("HOSTED_OUTPUT_ROOT", _default_hosted_root))
 DB_PATH = _resolve_path("DB_PATH", "outreach.db")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+BETA_GEMINI_API_KEY = os.getenv("BETA_GEMINI_API_KEY", "").strip()
+FREE_BETA_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", FREE_BETA_MODEL).strip() or FREE_BETA_MODEL
 _raw_fallbacks = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash,gemini-3.1-flash-lite")
 GEMINI_FALLBACK_MODELS = [m.strip() for m in _raw_fallbacks.split(",") if m.strip()]
 

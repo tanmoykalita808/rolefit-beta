@@ -84,30 +84,62 @@ def _save_master_data(data: dict) -> None:
     tmp_path.replace(config.MASTER_DATA_PATH)
 
 
-def _get_request_api_key() -> Optional[str]:
-    """Read BYOK key from X-Gemini-API-Key header. Required in HOSTED_MODE."""
-    header_key = (request.headers.get("X-Gemini-API-Key") or "").strip()
-    if config.HOSTED_MODE:
-        return header_key or None
-    return header_key or config.GEMINI_API_KEY or None
+_MODEL_NAME_RE = re.compile(r"^[a-zA-Z0-9._\-]{3,80}$")
 
 
-def _require_byok_key() -> tuple[Optional[str], Optional[tuple]]:
-    key = _get_request_api_key()
-    if config.HOSTED_MODE and not key:
-        return None, (
-            jsonify(
-                {
-                    "ok": False,
-                    "error": (
-                        "Missing Gemini API key. Paste your free key in the Beta Setup Banner "
-                        "(sent via X-Gemini-API-Key header). Get one at https://aistudio.google.com/apikey"
-                    ),
-                }
-            ),
-            400,
-        )
-    return key, None
+def _sanitize_model_name(raw_model: str) -> Optional[str]:
+    model = (raw_model or "").strip()
+    if model and _MODEL_NAME_RE.match(model):
+        return model
+    return None
+
+
+def _resolve_ai_auth() -> tuple[Optional[dict], Optional[tuple]]:
+    """Resolve Gemini API key & model for AI endpoints.
+
+    Priority:
+      1. User-supplied X-Gemini-API-Key header -> uses user key + allows X-Gemini-Model.
+      2. Server BETA_GEMINI_API_KEY -> uses shared beta key, forces FREE_BETA_MODEL.
+      3. Local GEMINI_API_KEY (only when HOSTED_MODE=false) -> uses local key & model.
+      4. Otherwise HTTP 400 asking for an API key.
+    """
+    user_key = (request.headers.get("X-Gemini-API-Key") or "").strip()
+    raw_model = (request.headers.get("X-Gemini-Model") or "").strip()
+    user_model = _sanitize_model_name(raw_model)
+
+    if user_key:
+        return {
+            "api_key": user_key,
+            "model": user_model or config.FREE_BETA_MODEL,
+            "using_beta_key": False,
+        }, None
+
+    if config.BETA_GEMINI_API_KEY:
+        return {
+            "api_key": config.BETA_GEMINI_API_KEY,
+            "model": config.FREE_BETA_MODEL,
+            "using_beta_key": True,
+        }, None
+
+    if not config.HOSTED_MODE and config.GEMINI_API_KEY:
+        return {
+            "api_key": config.GEMINI_API_KEY,
+            "model": user_model or config.GEMINI_MODEL,
+            "using_beta_key": False,
+        }, None
+
+    return None, (
+        jsonify(
+            {
+                "ok": False,
+                "error": (
+                    "Missing Gemini API key. Open 'Use Your Own Key / Change Model' in the top bar "
+                    "to add your free key from https://aistudio.google.com/apikey"
+                ),
+            }
+        ),
+        400,
+    )
 
 
 def _get_hosted_output_dir(run_id: Optional[str] = None) -> tuple[str, Path]:
@@ -166,9 +198,10 @@ def api_status():
                 "ok": True,
                 "hosted_mode": True,
                 "gemini": {
-                    "configured": False,
+                    "configured": bool(config.BETA_GEMINI_API_KEY),
                     "byok": True,
-                    "model": config.GEMINI_MODEL,
+                    "beta_key_enabled": bool(config.BETA_GEMINI_API_KEY),
+                    "model": config.FREE_BETA_MODEL,
                 },
                 "tectonic": resume_builder.check_tectonic_status(),
                 "gmail": {
@@ -217,6 +250,7 @@ def api_status():
             "gemini": {
                 "configured": bool(config.GEMINI_API_KEY),
                 "byok": False,
+                "beta_key_enabled": bool(config.BETA_GEMINI_API_KEY),
                 "model": config.GEMINI_MODEL,
             },
             "tectonic": resume_builder.check_tectonic_status(),
@@ -267,7 +301,7 @@ def api_save_master_data():
 
 @app.route("/api/master/parse", methods=["POST"])
 def api_master_parse():
-    api_key, err_resp = _require_byok_key()
+    ai_auth, err_resp = _resolve_ai_auth()
     if err_resp:
         return err_resp
     payload = request.get_json(silent=True) or {}
@@ -276,13 +310,50 @@ def api_master_parse():
         return jsonify({"ok": False, "error": "Please paste some text to parse."}), 400
     try:
         existing = _resolve_request_master_data(payload)
-        with ai_tailor.use_api_key(api_key):
+        with ai_tailor.use_ai_context(**ai_auth):
             extracted = profile_importer.parse_unstructured_input(raw_text, existing)
         return jsonify({"ok": True, "extracted": extracted})
+    except ai_tailor.BetaRateLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 429
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     except Exception as exc:
         return jsonify({"ok": False, "error": f"AI parsing failed: {exc}"}), 502
+
+
+@app.route("/api/master/parse-files", methods=["POST"])
+def api_master_parse_files():
+    ai_auth, err_resp = _resolve_ai_auth()
+    if err_resp:
+        return err_resp
+
+    uploaded = request.files.getlist("files[]") or request.files.getlist("files")
+    if not uploaded:
+        return jsonify({"ok": False, "error": "No files uploaded. Use field 'files[]'."}), 400
+
+    try:
+        file_pairs = [(f.filename or "", f.read()) for f in uploaded]
+        combined_text, file_meta = profile_importer.combine_extracted_files(file_pairs)
+        raw_master = request.form.get("master_data")
+        existing = _resolve_request_master_data({"master_data": raw_master} if raw_master else None)
+        with ai_tailor.use_ai_context(**ai_auth):
+            extracted = profile_importer.parse_unstructured_input(combined_text, existing)
+        return jsonify(
+            {
+                "ok": True,
+                "files": file_meta,
+                "char_count": len(combined_text),
+                "extracted": extracted,
+            }
+        )
+    except ai_tailor.BetaRateLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 429
+    except profile_importer.ImportSizeLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 413
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"ok": False, "error": f"Multi-file AI parsing failed: {exc}"}), 502
 
 
 @app.route("/api/master/merge", methods=["POST"])
@@ -355,7 +426,7 @@ def _extract_text_from_upload(file_storage) -> tuple[str, str]:
 
 @app.route("/api/master-bank/upload-resume", methods=["POST"])
 def api_master_bank_upload_resume():
-    api_key, err_resp = _require_byok_key()
+    ai_auth, err_resp = _resolve_ai_auth()
     if err_resp:
         return err_resp
     if "file" not in request.files:
@@ -364,7 +435,7 @@ def api_master_bank_upload_resume():
         filename, resume_text = _extract_text_from_upload(request.files["file"])
         raw_master = request.form.get("master_data")
         current_master = _resolve_request_master_data({"master_data": raw_master} if raw_master else None)
-        with ai_tailor.use_api_key(api_key):
+        with ai_tailor.use_ai_context(**ai_auth):
             result = ai_tailor.extract_missing_master_data(resume_text, current_master)
         return jsonify(
             {
@@ -376,6 +447,8 @@ def api_master_bank_upload_resume():
                 "model_used": result["model_used"],
             }
         )
+    except ai_tailor.BetaRateLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 429
     except FileExistsError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 413
     except ValueError as exc:
@@ -432,7 +505,7 @@ def api_scrape():
 
 @app.route("/api/tailor", methods=["POST"])
 def api_tailor():
-    api_key, err_resp = _require_byok_key()
+    ai_auth, err_resp = _resolve_ai_auth()
     if err_resp:
         return err_resp
 
@@ -490,7 +563,7 @@ def api_tailor():
         run_id, out_dir = _get_hosted_output_dir()
 
     try:
-        with ai_tailor.use_api_key(api_key):
+        with ai_tailor.use_ai_context(**ai_auth):
             agent_result = ai_tailor.run_ats_agent(
                 master_data=master_data,
                 company_url=scraped.get("url") or company_url,
@@ -502,6 +575,8 @@ def api_tailor():
                 compact=compact,
                 output_dir=out_dir,
             )
+    except ai_tailor.BetaRateLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 429
     except Exception as exc:
         return jsonify({"ok": False, "error": f"ATS Resume Agent failed: {exc}"}), 502
 
@@ -598,7 +673,7 @@ def api_tailor():
 
 @app.route("/api/tailor/refine", methods=["POST"])
 def api_tailor_refine():
-    api_key, err_resp = _require_byok_key()
+    ai_auth, err_resp = _resolve_ai_auth()
     if err_resp:
         return err_resp
 
@@ -639,7 +714,7 @@ def api_tailor_refine():
     ats_keywords = payload.get("ats_keywords") or existing_ats.get("ats_keywords") or []
 
     try:
-        with ai_tailor.use_api_key(api_key):
+        with ai_tailor.use_ai_context(**ai_auth):
             refined = ai_tailor.refine_tailored_package(
                 current_tailored=current_tailored,
                 user_instruction=user_instruction,
@@ -648,6 +723,8 @@ def api_tailor_refine():
                 compact=compact,
                 use_brand_color=use_brand_color,
             )
+    except ai_tailor.BetaRateLimitError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 429
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     except Exception as exc:

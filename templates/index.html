@@ -730,11 +730,107 @@
       flex-wrap: wrap;
     }
     .beta-key-controls input {
-      width: 260px;
+      width: 240px;
       padding: 6px 9px;
       font-size: 12.5px;
       font-family: var(--mono);
       background: #fff;
+    }
+    .beta-settings-details {
+      width: 100%;
+    }
+    .beta-settings-details summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      user-select: none;
+    }
+    .beta-settings-details summary::-webkit-details-marker { display: none; }
+    .beta-toggle-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 4px 10px;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: #fff;
+    }
+    .beta-drawer-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #dbeafe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .beta-model-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .beta-model-controls select {
+      width: 195px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      background: #fff;
+    }
+    .beta-model-controls select:disabled,
+    .beta-model-controls input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: #f4f4f5;
+    }
+    /* Multi-file dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 14px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone strong { font-size: 12.5px; color: var(--text); }
+    .dropzone-sub { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .file-chip button {
+      border: none;
+      background: transparent;
+      color: #1e40af;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
     }
     .proj-item {
       padding: 9px 10px;
@@ -797,9 +893,9 @@
       </div>
 
       <nav class="tabs" aria-label="Primary navigation">
-        <button class="tab-btn active" data-tab="workspace">Workspace</button>
+        <button class="tab-btn" data-tab="master">Your Data</button>
+        <button class="tab-btn" data-tab="workspace">Workspace</button>
         <button class="tab-btn" data-tab="applications">Applications (<span id="nav-app-count">0</span>)</button>
-        <button class="tab-btn" data-tab="master">Master Bank</button>
       </nav>
 
       <div class="status-strip">
@@ -812,22 +908,39 @@
 
   <div class="beta-banner hidden" id="beta-banner">
     <div class="beta-banner-inner">
-      <div class="beta-banner-copy">
-        <strong>RoleFit Hosted Beta (BYOK)</strong> &mdash; Your key, master bank &amp; history stay strictly in your browser (<code>localStorage</code>).
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free Gemini key in 30 seconds &rarr;</a>
-      </div>
-      <div class="beta-key-controls">
-        <input type="password" id="byok-key-input" placeholder="Your Free Gemini API Key" autocomplete="off" />
-        <button type="button" class="btn btn-sm" id="btn-toggle-key-vis">Show</button>
-        <button type="button" class="btn btn-sm btn-accent" id="btn-save-key">Save Key</button>
-        <span class="pill" id="byok-status-pill"><span class="dot"></span>No key</span>
-      </div>
+      <details class="beta-settings-details" id="beta-settings-details">
+        <summary>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="pill ok" id="beta-mode-pill"><span class="dot"></span>Beta Mode: Free AI Enabled (Flash-Lite)</span>
+            <span class="section-note">Your profile &amp; history stay strictly in your browser (<code>localStorage</code>).</span>
+          </div>
+          <span class="beta-toggle-label">Use Your Own Key / Change Model</span>
+        </summary>
+        <div class="beta-drawer-body">
+          <div class="beta-key-controls">
+            <input type="password" id="byok-key-input" placeholder="Your Gemini API Key (optional)" autocomplete="off" />
+            <button type="button" class="btn btn-sm" id="btn-toggle-key-vis">Show</button>
+            <button type="button" class="btn btn-sm btn-accent" id="btn-save-key">Save Key</button>
+            <span class="pill" id="byok-status-pill"><span class="dot"></span>Free beta key</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--accent);font-weight:600;margin-left:4px;">Get free key &rarr;</a>
+          </div>
+          <div class="beta-model-controls" id="beta-model-wrap" title="Add your own API key to switch models">
+            <span class="section-note" style="font-weight:600;">Model:</span>
+            <select id="byok-model-select" disabled title="Add your own API key to switch models">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+              <option value="__custom__">Custom...</option>
+            </select>
+            <input type="text" id="byok-model-custom" class="hidden" placeholder="e.g. gemini-3.5-flash" style="width:170px;padding:6px 8px;font-size:12px;" disabled title="Add your own API key to switch models" />
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 
   <main class="container">
     <!-- ==================== WORKSPACE TAB ==================== -->
-    <section id="view-workspace" class="view active">
+    <section id="view-workspace" class="view">
       <div class="workspace-grid">
         <!-- Left Input Panel -->
         <div class="card">
@@ -1072,13 +1185,13 @@
       </div>
     </section>
 
-    <!-- ==================== MASTER BANK TAB ==================== -->
+    <!-- ==================== YOUR DATA TAB ==================== -->
     <section id="view-master" class="view">
-      <!-- Upload Resume to Sync Master Bank -->
+      <!-- Upload Resume to Sync Your Data -->
       <div class="card import-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Upload Resume to Sync Master Bank</h2>
+            <h2 class="card-title">Upload Resume to Sync Your Data</h2>
             <div class="card-subtitle">Upload an existing resume (<code>.pdf</code>, <code>.docx</code>, or <code>.txt</code>, max 5&nbsp;MB) &mdash; detects <strong>only missing info</strong> without duplicating existing entries</div>
           </div>
           <span class="pill ok"><span class="dot"></span>Auto-backup before merge</span>
@@ -1099,7 +1212,7 @@
               </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-sm" id="btn-discard-diff">Discard</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-diff-merge">Confirm &amp; Merge into Master Bank</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-diff-merge">Confirm &amp; Merge into Your Data</button>
               </div>
             </div>
             <div class="import-preview-items" id="diff-preview-items"></div>
@@ -1113,7 +1226,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Smart Magic Import</h2>
-            <div class="card-subtitle">Paste unstructured notes, an old resume, or AI chat output &mdash; preview first, then safely merge into <code>master_data.json</code></div>
+            <div class="card-subtitle">Drop multiple files (<code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>) or paste unstructured notes &mdash; preview first, then merge</div>
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-sm" id="btn-clear-import">Clear</button>
@@ -1145,6 +1258,13 @@
             </div>
           </details>
 
+          <div class="dropzone" id="import-dropzone" tabindex="0" role="button" aria-label="Upload multiple files for Smart Magic Import">
+            <input type="file" id="import-files-input" multiple accept=".pdf,.docx,.txt,.md" class="hidden" />
+            <strong>Drop up to 5 files here or click to browse</strong>
+            <div class="dropzone-sub">Supports <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code> &mdash; max 5 files / 10&nbsp;MB total</div>
+          </div>
+          <div class="file-chips hidden" id="import-file-chips"></div>
+
           <textarea id="import-raw-text" rows="5" placeholder="Paste anything here — a project summary, internship notes, or an old resume..."></textarea>
           <div id="import-error" class="notice err hidden"></div>
 
@@ -1156,7 +1276,7 @@
               </div>
               <div class="btn-row">
                 <button type="button" class="btn btn-sm" id="btn-discard-import">Discard</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-merge">Confirm &amp; Merge into Master Bank</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-merge">Confirm &amp; Merge into Your Data</button>
               </div>
             </div>
             <div class="import-preview-items" id="import-preview-items"></div>
@@ -1205,6 +1325,8 @@
     const HOSTED_MODE = {{ 'true' if hosted_mode else 'false' }};
     const LS_KEYS = {
       apiKey: "rolefit_gemini_api_key",
+      model: "rolefit_gemini_model",
+      modelCustom: "rolefit_gemini_model_custom",
       masterData: "rolefit_master_data",
       apps: "rolefit_applications",
     };
@@ -1216,11 +1338,30 @@
       currentRunId: null,
       lastGoodTex: "",
       showTex: false,
+      queuedImportFiles: [],
       statuses: ["drafted", "gmail_draft", "sent", "replied", "interview", "rejected", "archived"],
     };
 
     function getByokKey() {
       return (localStorage.getItem(LS_KEYS.apiKey) || "").trim();
+    }
+    function getSelectedModel() {
+      if (!getByokKey()) return "gemini-3.5-flash-lite";
+      const choice = localStorage.getItem(LS_KEYS.model) || "gemini-3.5-flash-lite";
+      if (choice === "__custom__") {
+        return (localStorage.getItem(LS_KEYS.modelCustom) || "").trim() || "gemini-3.5-flash-lite";
+      }
+      return choice;
+    }
+    function getAiHeaders() {
+      const headers = {};
+      const k = getByokKey();
+      if (k) {
+        headers["X-Gemini-API-Key"] = k;
+        const m = getSelectedModel();
+        if (m) headers["X-Gemini-Model"] = m;
+      }
+      return headers;
     }
     function getLocalMasterData() {
       try {
@@ -1294,11 +1435,7 @@
     }
 
     async function api(url, opts = {}) {
-      const headers = { ...(opts.headers || {}) };
-      if (HOSTED_MODE) {
-        const k = getByokKey();
-        if (k) headers["X-Gemini-API-Key"] = k;
-      }
+      const headers = { ...getAiHeaders(), ...(opts.headers || {}) };
       if (opts.body && typeof opts.body === "object") {
         headers["Content-Type"] = "application/json";
         opts.body = JSON.stringify(opts.body);
@@ -1346,9 +1483,6 @@
 
         const gPill = $("pill-gemini");
         if (HOSTED_MODE) {
-          const hasKey = Boolean(getByokKey());
-          gPill.className = `pill ${hasKey ? "ok" : "warn"}`;
-          gPill.innerHTML = `<span class="dot"></span>${hasKey ? `${data.gemini.model} (BYOK)` : "Add Gemini key"}`;
           $("beta-banner").classList.remove("hidden");
           $("pill-gmail").classList.add("hidden");
           $("btn-gmail-draft").classList.add("hidden");
@@ -1389,22 +1523,76 @@
       }
     }
 
+    function syncModelSelectorState() {
+      const hasUserKey = Boolean(getByokKey());
+      const sel = $("byok-model-select");
+      const customInp = $("byok-model-custom");
+      const savedChoice = localStorage.getItem(LS_KEYS.model) || "gemini-3.5-flash-lite";
+      const savedCustom = localStorage.getItem(LS_KEYS.modelCustom) || "";
+
+      if (sel.value !== savedChoice) sel.value = savedChoice;
+      if (customInp.value !== savedCustom) customInp.value = savedCustom;
+
+      sel.disabled = !hasUserKey;
+      customInp.disabled = !hasUserKey;
+      customInp.classList.toggle("hidden", sel.value !== "__custom__");
+
+      const tip = hasUserKey ? "Choose which Gemini model to run with your key" : "Add your own API key to switch models";
+      sel.title = tip;
+      customInp.title = tip;
+      $("beta-model-wrap").title = tip;
+    }
+
     function updateByokPill() {
       const k = getByokKey();
+      const betaEnabled = Boolean(state.status?.gemini?.beta_key_enabled);
       const pill = $("byok-status-pill");
+      const modePill = $("beta-mode-pill");
+      const gPill = $("pill-gemini");
+
       if (k) {
+        const chosenModel = getSelectedModel();
         pill.className = "pill ok";
-        pill.innerHTML = `<span class="dot"></span>Key saved`;
+        pill.innerHTML = `<span class="dot"></span>BYOK active`;
+        modePill.className = "pill ok";
+        modePill.innerHTML = `<span class="dot"></span>Custom Key (${escapeHtml(chosenModel)})`;
+        if (HOSTED_MODE && gPill) {
+          gPill.className = "pill ok";
+          gPill.innerHTML = `<span class="dot"></span>${escapeHtml(chosenModel)} (BYOK)`;
+        }
+      } else if (betaEnabled) {
+        pill.className = "pill ok";
+        pill.innerHTML = `<span class="dot"></span>Using free beta key`;
+        modePill.className = "pill ok";
+        modePill.innerHTML = `<span class="dot"></span>Beta Mode: Free AI Enabled (Flash-Lite)`;
+        if (HOSTED_MODE && gPill) {
+          gPill.className = "pill ok";
+          gPill.innerHTML = `<span class="dot"></span>Free Beta (Flash-Lite)`;
+        }
       } else {
         pill.className = "pill warn";
         pill.innerHTML = `<span class="dot"></span>No key`;
+        modePill.className = "pill warn";
+        modePill.innerHTML = `<span class="dot"></span>Add a free Gemini key to start`;
+        if (HOSTED_MODE && gPill) {
+          gPill.className = "pill warn";
+          gPill.innerHTML = `<span class="dot"></span>Add Gemini key`;
+        }
       }
-      if (HOSTED_MODE && state.status) {
-        const gPill = $("pill-gemini");
-        gPill.className = `pill ${k ? "ok" : "warn"}`;
-        gPill.innerHTML = `<span class="dot"></span>${k ? `${state.status.gemini.model} (BYOK)` : "Add Gemini key"}`;
-      }
+      syncModelSelectorState();
     }
+
+    $("byok-model-select").addEventListener("change", () => {
+      const val = $("byok-model-select").value;
+      localStorage.setItem(LS_KEYS.model, val);
+      $("byok-model-custom").classList.toggle("hidden", val !== "__custom__");
+      updateByokPill();
+    });
+
+    $("byok-model-custom").addEventListener("input", () => {
+      localStorage.setItem(LS_KEYS.modelCustom, $("byok-model-custom").value.trim());
+      updateByokPill();
+    });
 
     $("btn-toggle-key-vis").addEventListener("click", () => {
       const inp = $("byok-key-input");
@@ -1418,12 +1606,12 @@
       if (!val) {
         localStorage.removeItem(LS_KEYS.apiKey);
         updateByokPill();
-        toast("API key cleared from browser.");
+        toast(state.status?.gemini?.beta_key_enabled ? "Switched back to free beta key (Flash-Lite)." : "API key cleared from browser.");
         return;
       }
       localStorage.setItem(LS_KEYS.apiKey, val);
       updateByokPill();
-      toast("Gemini API key saved in your browser (localStorage).", "ok");
+      toast("Custom Gemini key saved — Model Selector unlocked!", "ok");
     });
 
     $("btn-copy-email-download-pdf").addEventListener("click", async () => {
@@ -1665,10 +1853,12 @@
           compact: $("compact_mode").checked,
         };
         if (HOSTED_MODE) {
-          if (!getByokKey()) {
-            throw new Error("Paste your free Gemini API key in the top banner first.");
+          if (!getByokKey() && !state.status?.gemini?.beta_key_enabled) {
+            $("beta-settings-details").open = true;
+            throw new Error("Add your free Gemini API key in 'Use Your Own Key / Change Model' above.");
           }
-          bodyPayload.master_data = getLocalMasterData();
+          const lm = getLocalMasterData();
+          if (lm) bodyPayload.master_data = lm;
         }
         const res = await api("/api/tailor", { method: "POST", body: bodyPayload });
         state.showTex = !res.resume.pdf_url;
@@ -2178,9 +2368,9 @@
         let local = getLocalMasterData();
         if (!local) {
           try {
+            // Show starter template without prematurely marking localStorage as saved user data
             const res = await api("/api/master-data");
             local = res.data;
-            setLocalMasterData(local);
           } catch (err) {
             toast(err.message, "err");
             return;
@@ -2428,10 +2618,8 @@
       try {
         const fd = new FormData();
         fd.append("file", file);
-        const headers = {};
+        const headers = getAiHeaders();
         if (HOSTED_MODE) {
-          const k = getByokKey();
-          if (k) headers["X-Gemini-API-Key"] = k;
           const lm = getLocalMasterData();
           if (lm) fd.append("master_data", JSON.stringify(lm));
         }
@@ -2517,7 +2705,7 @@
         toast("Merge failed.", "err");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Confirm & Merge into Master Bank";
+        btn.textContent = "Confirm & Merge into Your Data";
       }
     });
 
@@ -2630,37 +2818,154 @@ Output sections (include only sections present in the text):
       $("import-preview").classList.remove("hidden");
     }
 
+    // Multi-file drag-and-drop / picker for Smart Magic Import
+    const MAX_IMPORT_FILES = 5;
+    const MAX_IMPORT_TOTAL_BYTES = 10 * 1024 * 1024;
+    const ALLOWED_IMPORT_EXT = /\.(pdf|docx|txt|md)$/i;
+
+    function renderQueuedFiles() {
+      const wrap = $("import-file-chips");
+      if (!state.queuedImportFiles.length) {
+        wrap.innerHTML = "";
+        wrap.classList.add("hidden");
+        $("btn-parse-import").textContent = "Parse with AI";
+        return;
+      }
+      const totalBytes = state.queuedImportFiles.reduce((s, f) => s + f.size, 0);
+      wrap.innerHTML = state.queuedImportFiles.map((f, idx) => `
+        <span class="file-chip">
+          ${escapeHtml(f.name)} (${(f.size / 1024).toFixed(0)} KB)
+          <button type="button" data-remove-file="${idx}" aria-label="Remove ${escapeHtml(f.name)}">&times;</button>
+        </span>
+      `).join("") + `<span class="section-note">${state.queuedImportFiles.length}/${MAX_IMPORT_FILES} files &middot; ${(totalBytes / (1024 * 1024)).toFixed(2)} / 10 MB</span>`;
+      wrap.classList.remove("hidden");
+      $("btn-parse-import").textContent = `Parse ${state.queuedImportFiles.length} File${state.queuedImportFiles.length > 1 ? "s" : ""} with AI`;
+
+      wrap.querySelectorAll("[data-remove-file]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.queuedImportFiles.splice(Number(btn.dataset.removeFile), 1);
+          renderQueuedFiles();
+        });
+      });
+    }
+
+    function addImportFiles(fileList) {
+      const errBox = $("import-error");
+      errBox.classList.add("hidden");
+      const incoming = Array.from(fileList || []);
+      for (const f of incoming) {
+        if (!ALLOWED_IMPORT_EXT.test(f.name)) {
+          errBox.textContent = `Unsupported file "${f.name}". Allowed: .pdf, .docx, .txt, .md.`;
+          errBox.classList.remove("hidden");
+          continue;
+        }
+        if (state.queuedImportFiles.length >= MAX_IMPORT_FILES) {
+          errBox.textContent = `Maximum ${MAX_IMPORT_FILES} files per import.`;
+          errBox.classList.remove("hidden");
+          break;
+        }
+        const exists = state.queuedImportFiles.some((x) => x.name === f.name && x.size === f.size);
+        if (!exists) state.queuedImportFiles.push(f);
+      }
+      const totalBytes = state.queuedImportFiles.reduce((s, f) => s + f.size, 0);
+      if (totalBytes > MAX_IMPORT_TOTAL_BYTES) {
+        errBox.textContent = `Combined file size (${(totalBytes / (1024 * 1024)).toFixed(1)} MB) exceeds the 10 MB limit.`;
+        errBox.classList.remove("hidden");
+      }
+      renderQueuedFiles();
+    }
+
+    const dropzone = $("import-dropzone");
+    const filesInput = $("import-files-input");
+    dropzone.addEventListener("click", () => filesInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        filesInput.click();
+      }
+    });
+    filesInput.addEventListener("change", () => {
+      addImportFiles(filesInput.files);
+      filesInput.value = "";
+    });
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+    dropzone.addEventListener("drop", (e) => {
+      addImportFiles(e.dataTransfer?.files);
+    });
+
     $("btn-clear-import").addEventListener("click", () => {
       $("import-raw-text").value = "";
+      state.queuedImportFiles = [];
+      renderQueuedFiles();
       resetImportPreview();
     });
     $("btn-discard-import").addEventListener("click", resetImportPreview);
 
     $("btn-parse-import").addEventListener("click", async () => {
-      const raw_text = $("import-raw-text").value.trim();
       const errBox = $("import-error");
       errBox.classList.add("hidden");
-      if (!raw_text) {
-        errBox.textContent = "Paste some text first (project notes, internship details, or old resume).";
+      const btn = $("btn-parse-import");
+      const hasFiles = state.queuedImportFiles.length > 0;
+      const raw_text = $("import-raw-text").value.trim();
+
+      if (!hasFiles && !raw_text) {
+        errBox.textContent = "Drop files above or paste some text first (project notes, internship details, or old resume).";
         errBox.classList.remove("hidden");
         return;
       }
-      const btn = $("btn-parse-import");
+
       btn.disabled = true;
-      btn.innerHTML = `<span class="spinner" style="border-color:rgba(255,255,255,0.4);border-top-color:#fff;"></span> Parsing...`;
+      btn.innerHTML = `<span class="spinner"></span> Parsing...`;
       try {
-        const parseBody = { raw_text };
-        if (HOSTED_MODE) parseBody.master_data = getLocalMasterData();
-        const res = await api("/api/master/parse", { method: "POST", body: parseBody });
+        let res;
+        if (hasFiles) {
+          const totalBytes = state.queuedImportFiles.reduce((s, f) => s + f.size, 0);
+          if (totalBytes > MAX_IMPORT_TOTAL_BYTES) {
+            throw new Error(`Combined file size exceeds the 10 MB limit.`);
+          }
+          const fd = new FormData();
+          state.queuedImportFiles.forEach((f) => fd.append("files[]", f));
+          if (HOSTED_MODE) {
+            const lm = getLocalMasterData();
+            if (lm) fd.append("master_data", JSON.stringify(lm));
+          }
+          const resp = await fetch("/api/master/parse-files", {
+            method: "POST",
+            body: fd,
+            headers: getAiHeaders(),
+          });
+          res = await resp.json().catch(() => ({ ok: false, error: `HTTP ${resp.status}` }));
+          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+          toast(`Parsed ${res.files?.length || state.queuedImportFiles.length} file(s) — review and confirm merge.`, "ok");
+        } else {
+          const parseBody = { raw_text };
+          if (HOSTED_MODE) {
+            const lm = getLocalMasterData();
+            if (lm) parseBody.master_data = lm;
+          }
+          res = await api("/api/master/parse", { method: "POST", body: parseBody });
+          toast("Parsed preview ready — review and confirm to merge.", "ok");
+        }
         renderImportPreview(res.extracted);
-        toast("Parsed preview ready — review and confirm to merge.", "ok");
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove("hidden");
         toast("Parsing failed.", "err");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Parse with AI";
+        renderQueuedFiles();
       }
     });
 
@@ -2682,6 +2987,8 @@ Output sections (include only sections present in the text):
         const skippedTotal = Object.values(skipped).reduce((a, b) => a + b, 0);
         toast(`Merged ${addedTotal} new item(s)` + (skippedTotal ? ` (${skippedTotal} duplicate(s) skipped)` : "") + ".", "ok");
         $("import-raw-text").value = "";
+        state.queuedImportFiles = [];
+        renderQueuedFiles();
         resetImportPreview();
         loadStatus();
       } catch (err) {
@@ -2690,16 +2997,20 @@ Output sections (include only sections present in the text):
         toast("Merge failed.", "err");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Confirm & Merge into Master Bank";
+        btn.textContent = "Confirm & Merge into Your Data";
       }
     });
 
-    // Boot
+    // Boot: smart default tab (fresh Hosted Beta users land on Your Data)
     if (HOSTED_MODE) {
       $("byok-key-input").value = getByokKey();
-      if (!getLocalMasterData()) {
-        loadMasterData();
-      }
+      const savedModel = localStorage.getItem(LS_KEYS.model) || "gemini-3.5-flash-lite";
+      $("byok-model-select").value = savedModel;
+      $("byok-model-custom").value = localStorage.getItem(LS_KEYS.modelCustom) || "";
+      const hasSavedProfile = Boolean(getLocalMasterData());
+      switchTab(hasSavedProfile ? "workspace" : "master");
+    } else {
+      switchTab("workspace");
     }
     loadStatus();
   </script>
