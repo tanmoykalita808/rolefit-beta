@@ -1,0 +1,214 @@
+((# RoleFit Jinja2-enabled 1-page two-column LaTeX template modeled on Tanmoy Kalita's resume #))
+((# Uses custom LaTeX-safe Jinja2 delimiters #))
+\documentclass[10pt,a4paper]{article}
+
+%======================
+% Packages
+%======================
+((* if compact *))
+\usepackage[a4paper,margin=0.55cm]{geometry}
+((* else *))
+\usepackage[a4paper,margin=0.7cm]{geometry}
+((* endif *))
+\usepackage{paracol}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fontawesome5}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{array}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+((* if compact *))
+\setlength{\parskip}{1.2pt}
+((* else *))
+\setlength{\parskip}{2pt}
+((* endif *))
+
+%======================
+% Colors
+%======================
+\definecolor{MainBlue}{HTML}{((( accent_hex | default('1E5AA8') )))}
+\definecolor{DarkText}{HTML}{2E2E2E}
+\definecolor{LightGray}{HTML}{F2F3F5}
+\definecolor{GrayText}{HTML}{6E6E6E}
+
+%======================
+% Hyperlinks
+%======================
+\hypersetup{
+  colorlinks=true,
+  urlcolor=MainBlue
+}
+
+%======================
+% Section Style
+%======================
+\titleformat{\section}
+  {\large\bfseries\color{MainBlue}}
+  {}
+  {0em}
+  {}
+  [\vspace{2pt}\titlerule]
+
+((* if compact *))
+\titlespacing*{\section}{0pt}{2.5pt}{3pt}
+\setlist[itemize]{leftmargin=13pt,itemsep=0.5pt,topsep=0.5pt,parsep=0pt}
+((* else *))
+\titlespacing*{\section}{0pt}{3pt}{4pt}
+\setlist[itemize]{leftmargin=15pt,itemsep=1pt,topsep=1pt,parsep=0pt}
+((* endif *))
+
+%======================
+% Commands
+%======================
+\newcommand{\resumeHeading}[2]{%
+  \textbf{\large #1}\hfill{\small\color{GrayText}#2}%
+}
+
+\newcommand{\resumeSubheading}[1]{%
+  {\small\color{GrayText}#1}%
+}
+
+%======================
+% Document
+%======================
+\begin{document}
+\color{DarkText}
+
+\begin{center}
+  {\Huge\bfseries ((( profile.name | tex )))}\\[3pt]
+  ((* if profile.headline *)){\large\color{MainBlue}((( profile.headline | tex )))}((* endif *))
+\end{center}
+
+((* if compact *))\vspace{2pt}((* else *))\vspace{5pt}((* endif *))
+
+\columnratio{0.70,0.30}
+\begin{paracol}{2}
+
+%=========================================================
+% LEFT COLUMN
+%=========================================================
+
+((* if summary *))
+\section*{Professional Summary}
+((( summary | tex )))
+((* if compact *))\vspace{2pt}((* else *))\vspace{3pt}((* endif *))
+((* endif *))
+
+((* if experience *))
+\section*{Experience}
+((* for exp in experience *))
+\resumeHeading{((( exp.role | tex )))}{((( exp.dates | tex )))}
+
+\resumeSubheading{((( exp.company | tex )))((* if exp.location *)) --- ((( exp.location | tex )))((* endif *))}
+
+((* if exp.technologies *))
+\vspace{((* if compact *))2pt((* else *))4pt((* endif *))}
+{\small Technologies: ((( exp.technologies | tex )))}
+((* endif *))
+
+\begin{itemize}
+((* for bullet in exp.bullets *))
+  \item ((( bullet | tex )))
+((* endfor *))
+\end{itemize}
+((* if not loop.last *))\vspace{((* if compact *))4pt((* else *))6pt((* endif *))}((* endif *))
+((* endfor *))
+((* endif *))
+
+((* if projects *))
+\section*{Projects}
+((* for proj in projects *))
+\resumeHeading{((( proj.name | tex )))((* if proj.url *)) \;[\href{((( proj.url | tex_url )))}{GitHub}]((* endif *))}{((( proj.date | tex )))}
+
+((* if proj.tech_stack *))
+\resumeSubheading{((( proj.tech_stack | tex )))}
+((* endif *))
+
+\begin{itemize}
+((* for bullet in proj.bullets *))
+  \item ((( bullet | tex )))
+((* endfor *))
+\end{itemize}
+((* if not loop.last *))\vspace{((* if compact *))3pt((* else *))5pt((* endif *))}((* endif *))
+((* endfor *))
+((* endif *))
+
+%=========================================================
+% RIGHT COLUMN
+%=========================================================
+
+\switchcolumn
+
+\section*{Contact}
+((* if profile.phone *))
+\faPhone\ ((( profile.phone | tex )))
+
+\vspace{3pt}
+((* endif *))
+((* if profile.email *))
+\faEnvelope\ \href{mailto:((( profile.email | tex_url )))}{((( profile.email | tex )))}
+
+\vspace{3pt}
+((* endif *))
+((* if profile.linkedin *))
+\faLinkedin\ \href{((( profile.linkedin | tex_url )))}{((( profile.linkedin | url_label | tex )))}
+
+\vspace{3pt}
+((* endif *))
+((* if profile.github *))
+\faGithub\ \href{((( profile.github | tex_url )))}{((( profile.github | url_label | tex )))}
+
+\vspace{3pt}
+((* endif *))
+((* if profile.portfolio *))
+\faGlobe\ \href{((( profile.portfolio | tex_url )))}{((( profile.portfolio | url_label | tex )))}
+
+\vspace{1pt}
+((* endif *))
+
+((* if education *))
+\section*{Education}
+((* for edu in education *))
+\textbf{((( edu.degree | tex )))}
+
+((( edu.institution | tex )))
+
+((( edu.dates | tex )))((* if edu.location *)) | ((( edu.location | tex )))((* endif *))
+((* if edu.details *))
+
+{\small\color{GrayText}((( edu.details | tex )))}
+((* endif *))
+((* if not loop.last *))\vspace{5pt}((* else *))\vspace{3pt}((* endif *))
+((* endfor *))
+((* endif *))
+
+((* if skills *))
+\section*{Skills}
+((* for group in skills *))
+\textbf{((( group.category | tex ))):} ((( group['items'] | tex_list )))
+((* if not loop.last *))\vspace{((* if compact *))2.5pt((* else *))4pt((* endif *))}((* else *))\vspace{((* if compact *))6pt((* else *))10pt((* endif *))}((* endif *))
+((* endfor *))
+((* endif *))
+
+((* if leadership *))
+\section*{Leadership}
+((* for lead in leadership *))
+((( lead.title | tex )))((* if lead.organization *)), ((( lead.organization | tex )))((* endif *))((* if lead.description *)) -- ((( lead.description | tex )))((* endif *))
+((* if not loop.last *))\vspace{((* if compact *))3pt((* else *))4pt((* endif *))}((* else *))\vspace{((* if compact *))6pt((* else *))10pt((* endif *))}((* endif *))
+((* endfor *))
+((* endif *))
+
+((* if achievements *))
+\section*{Achievements}
+((* for item in achievements *))
+\textbullet\ ((( item | tex )))
+((* if not loop.last *))\vspace{((* if compact *))2.5pt((* else *))4pt((* endif *))}((* endif *))
+((* endfor *))
+((* endif *))
+
+\end{paracol}
+
+\end{document}

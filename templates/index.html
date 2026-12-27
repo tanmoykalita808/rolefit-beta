@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoleFit — Personal AI Resume Tailor &amp; Outreach</title>
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --surface-subtle: #fafaf8;
+      --border: #e4e4df;
+      --border-strong: #cfcfc8;
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-soft: #71717a;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--text);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .brand-sub {
+      color: var(--text-soft);
+      font-weight: 400;
+      font-size: 12px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #a1a1aa;
+    }
+    .pill.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+    .pill.ok .dot { background: #16a34a; }
+    .pill.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .pill.warn .dot { background: #d97706; }
+    .pill.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .pill.err .dot { background: #dc2626; }
+    .pill-btn {
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .pill-btn:hover { filter: brightness(0.97); }
+
+    /* Main Layout */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+    .card-body { padding: 16px; }
+
+    /* Forms */
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    input[type="search"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    textarea.mono {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .input-group {
+      display: flex;
+      gap: 6px;
+    }
+    .input-group input { flex: 1; }
+    .checkbox-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-line input { width: auto; accent-color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: #a1a1aa; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #27272a; border-color: #27272a; }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-danger {
+      color: var(--err);
+      border-color: var(--err-border);
+      background: var(--surface);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--err-bg); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-block { width: 100%; padding: 10px 14px; font-size: 13.5px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Output Stack */
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--text-soft);
+    }
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .empty-state p { margin: 0 auto; max-width: 440px; font-size: 13px; }
+
+    .meta-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .rationale-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .rationale-list li { margin-bottom: 3px; }
+
+    .notice {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+    .notice.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .notice.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); white-space: pre-wrap; }
+    .notice.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+
+    /* ATS Match Card */
+    .ats-card {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+    .ats-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ats-score-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ats-score-num {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .ats-bar {
+      width: 110px;
+      height: 7px;
+      border-radius: 999px;
+      background: #e4e4df;
+      overflow: hidden;
+    }
+    .ats-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #16a34a;
+      transition: width 0.25s ease;
+    }
+    .ats-bar-fill.warn { background: #d97706; }
+    .ats-bar-fill.err { background: #dc2626; }
+    .ats-kw-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .kw-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 3px;
+    }
+    .kw-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+    }
+    .kw-pill.match {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+    .kw-pill.miss {
+      background: #f4f4f2;
+      border-color: var(--border);
+      color: var(--text-soft);
+    }
+    details.trace-details {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    details.trace-details summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text);
+      user-select: none;
+    }
+    details.trace-details ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    details.trace-details li { margin-bottom: 2px; }
+
+    .pdf-frame {
+      width: 100%;
+      height: 620px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fafafa;
+      margin-top: 12px;
+    }
+    .tex-box {
+      margin-top: 12px;
+      max-height: 360px;
+      overflow: auto;
+      background: #18181b;
+      color: #e4e4e7;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      white-space: pre;
+    }
+    .scrape-preview {
+      margin-top: 8px;
+      max-height: 180px;
+      overflow: auto;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      color: var(--text-muted);
+    }
+
+    /* Stats & Table */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--text-soft); font-weight: 500; }
+    .stat-value { font-size: 22px; font-weight: 700; margin-top: 2px; letter-spacing: -0.02em; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      background: var(--surface-subtle);
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fbfbfa; }
+
+    .master-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .master-grid { grid-template-columns: 1fr; }
+    }
+    /* Smart Magic Import */
+    .import-card { margin-bottom: 18px; }
+    details.prompt-helper {
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 9px 12px;
+    }
+    details.prompt-helper summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+    .prompt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) {
+      .prompt-grid { grid-template-columns: 1fr; }
+    }
+    .prompt-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prompt-tile strong { font-size: 12.5px; }
+    .prompt-tile p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+    .prompt-snippet {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 7px;
+      max-height: 78px;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+    .import-preview {
+      margin-top: 12px;
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .import-preview-items {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .import-preview-items ul {
+      margin: 4px 0 8px;
+      padding-left: 18px;
+    }
+    .import-preview-items ul:last-child { margin-bottom: 0; }
+    /* Resume Uploader & Diff Card */
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .upload-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 6px 8px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+    }
+    .diff-group {
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .diff-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .diff-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+    .diff-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 12.5px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 400;
+      justify-content: flex-start;
+      margin-bottom: 0;
+    }
+    .diff-check input {
+      width: auto;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .diff-sub { font-size: 11.5px; color: var(--text-soft); margin-top: 1px; }
+    /* Tweak with AI & Advanced LaTeX Drawer */
+    .tweak-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .tweak-bar input { flex: 1; min-width: 240px; }
+    details.latex-drawer {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      padding: 9px 12px;
+    }
+    details.latex-drawer summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    details.latex-drawer[open] summary { color: var(--text); margin-bottom: 8px; }
+    .latex-editor {
+      width: 100%;
+      min-height: 290px;
+      background: #18181b;
+      color: #e4e4e7;
+      border: 1px solid #27272a;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      resize: vertical;
+    }
+    .latex-editor:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
+    }
+    /* Hosted Beta BYOK Banner */
+    .beta-banner {
+      background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
+      border-bottom: 1px solid #bfdbfe;
+    }
+    .beta-banner-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .beta-banner-copy {
+      font-size: 12.5px;
+      color: #1e3a8a;
+    }
+    .beta-banner-copy strong { font-weight: 700; }
+    .beta-banner-copy a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .beta-key-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .beta-key-controls input {
+      width: 260px;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      background: #fff;
+    }
+    .proj-item {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      margin-bottom: 8px;
+    }
+    .proj-item strong { display: block; font-size: 12.5px; }
+    .proj-item span { font-size: 11.5px; color: var(--text-soft); }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--text);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      max-width: 360px;
+      animation: fadeUp 0.18s ease-out;
+    }
+    .toast.err { background: #991b1b; }
+    .toast.ok { background: #166534; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+    .hidden { display: none !important; }
+    .section-note { font-size: 11.5px; color: var(--text-soft); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <span>RoleFit</span>
+        <span class="brand-sub">AI Resume Tailor &amp; Outreach</span>
+      </div>
+
+      <nav class="tabs" aria-label="Primary navigation">
+        <button class="tab-btn active" data-tab="workspace">Workspace</button>
+        <button class="tab-btn" data-tab="applications">Applications (<span id="nav-app-count">0</span>)</button>
+        <button class="tab-btn" data-tab="master">Master Bank</button>
+      </nav>
+
+      <div class="status-strip">
+        <span class="pill" id="pill-gemini"><span class="dot"></span>Gemini</span>
+        <span class="pill" id="pill-tectonic"><span class="dot"></span>Tectonic</span>
+        <button type="button" class="pill pill-btn" id="pill-gmail" title="Click to connect Gmail OAuth (Drafts only)"><span class="dot"></span>Gmail</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="beta-banner hidden" id="beta-banner">
+    <div class="beta-banner-inner">
+      <div class="beta-banner-copy">
+        <strong>RoleFit Hosted Beta (BYOK)</strong> &mdash; Your key, master bank &amp; history stay strictly in your browser (<code>localStorage</code>).
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free Gemini key in 30 seconds &rarr;</a>
+      </div>
+      <div class="beta-key-controls">
+        <input type="password" id="byok-key-input" placeholder="Your Free Gemini API Key" autocomplete="off" />
+        <button type="button" class="btn btn-sm" id="btn-toggle-key-vis">Show</button>
+        <button type="button" class="btn btn-sm btn-accent" id="btn-save-key">Save Key</button>
+        <span class="pill" id="byok-status-pill"><span class="dot"></span>No key</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ==================== WORKSPACE TAB ==================== -->
+    <section id="view-workspace" class="view active">
+      <div class="workspace-grid">
+        <!-- Left Input Panel -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">New Tailored Application</h2>
+              <div class="card-subtitle">Scrapes company context via r.jina.ai &amp; tailors with Gemini</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-clear-form">Reset</button>
+          </div>
+          <div class="card-body">
+            <form id="tailor-form">
+              <div class="field">
+                <label for="company_url">Company Website URL</label>
+                <div class="input-group">
+                  <input id="company_url" type="text" placeholder="https://linear.app" />
+                  <button type="button" class="btn btn-sm" id="btn-preview-scrape">Scrape</button>
+                </div>
+                <div id="scrape-preview-wrap" class="hidden">
+                  <div class="section-note" id="scrape-meta" style="margin-top:6px;"></div>
+                  <div class="scrape-preview" id="scrape-preview"></div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="target_role">Target Role <span class="section-note">optional</span></label>
+                <input id="target_role" type="text" placeholder="e.g. Software Engineer, Backend / AI" />
+              </div>
+
+              <div class="field">
+                <label for="extra_context">Job Description / Extra Context <span class="section-note">optional fallback</span></label>
+                <textarea id="extra_context" rows="4" placeholder="Paste a job description or notes (also used if a site blocks scraping)..."></textarea>
+              </div>
+
+              <hr class="divider" />
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="recruiter_name">Recruiter Name</label>
+                  <input id="recruiter_name" type="text" placeholder="Alex Rivera" />
+                </div>
+                <div class="field">
+                  <label for="recruiter_email">Recruiter Email</label>
+                  <input id="recruiter_email" type="email" placeholder="alex@company.com" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="recruiter_linkedin">Recruiter LinkedIn URL</label>
+                <input id="recruiter_linkedin" type="text" placeholder="https://linkedin.com/in/..." />
+              </div>
+
+              <div class="field">
+                <label class="checkbox-line">
+                  <input id="compact_mode" type="checkbox" />
+                  <span>Force compact 1-page mode (3 projects, tighter spacing)</span>
+                </label>
+              </div>
+
+              <div id="form-error" class="notice err hidden"></div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="btn-tailor" style="margin-top:12px;">
+                Tailor Resume &amp; Outreach
+              </button>
+              <div class="section-note" id="outreach-mode-note" style="text-align:center;margin-top:8px;">
+                Gmail is strictly <strong>Drafts only</strong> &mdash; nothing is ever sent automatically.
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Output Panel -->
+        <div class="stack">
+          <div class="card" id="workspace-empty">
+            <div class="empty-state">
+              <h3>Ready when you are</h3>
+              <p>Enter a company URL (and optional job description + recruiter details) to generate a grounded 1-page LaTeX resume, personalized cold email, and LinkedIn DM.</p>
+            </div>
+          </div>
+
+          <div id="workspace-result" class="stack hidden">
+            <!-- Summary + Resume Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" id="res-company-name">Company Name</h2>
+                  <div class="card-subtitle" id="res-role-focus">Role focus</div>
+                </div>
+                <div class="btn-row">
+                  <span class="pill" id="res-page-badge"><span class="dot"></span>Page check</span>
+                  <button type="button" class="btn btn-sm" id="btn-recompile-compact">Compact Recompile</button>
+                  <button type="button" class="btn btn-sm" id="btn-toggle-tex">View .tex</button>
+                  <a class="btn btn-sm" id="btn-download-tex" href="#" target="_blank" download>.tex</a>
+                  <a class="btn btn-sm btn-accent hidden" id="btn-download-pdf" href="#" target="_blank">Open PDF</a>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="res-company-summary" style="font-size:13px;color:var(--text-muted);"></div>
+                <div class="meta-tags" id="res-project-tags"></div>
+                <ul class="rationale-list" id="res-rationale"></ul>
+
+                <div id="ats-match-card" class="ats-card hidden">
+                  <div class="ats-head">
+                    <div class="ats-score-wrap">
+                      <span class="kw-label" style="margin:0;">ATS Score</span>
+                      <span class="ats-score-num" id="ats-score-text">—</span>
+                      <div class="ats-bar"><div class="ats-bar-fill" id="ats-bar-fill" style="width:0%;"></div></div>
+                    </div>
+                    <span class="section-note" id="ats-angle-text"></span>
+                  </div>
+                  <div class="ats-kw-row" id="ats-matched-row"></div>
+                  <div class="ats-kw-row" id="ats-missing-row"></div>
+                  <details class="trace-details" id="ats-trace-details">
+                    <summary id="ats-trace-summary">Agent Trace</summary>
+                    <ol id="ats-trace-list"></ol>
+                    <div id="ats-hallucination-note" class="section-note" style="margin-top:5px;"></div>
+                  </details>
+                </div>
+
+                <div id="res-compile-notice" class="notice hidden"></div>
+                <iframe id="res-pdf-frame" class="pdf-frame hidden" title="Tailored Resume PDF Preview"></iframe>
+
+                <!-- Tweak with AI (default safe edit loop) -->
+                <div class="tweak-bar" id="tweak-bar">
+                  <input type="text" id="tweak-input" placeholder="Want a change? e.g., 'Swap project 2 for Groww Lakshya' or 'Shorten summary'" />
+                  <button type="button" class="btn btn-accent" id="btn-apply-tweak">Apply Tweak</button>
+                </div>
+                <div id="tweak-error" class="notice err hidden"></div>
+
+                <!-- Advanced: Edit LaTeX (collapsed by default) -->
+                <details class="latex-drawer" id="latex-drawer">
+                  <summary>Advanced: Edit LaTeX</summary>
+                  <div id="latex-compile-error" class="notice err hidden" style="margin-top:0;margin-bottom:8px;"></div>
+                  <textarea id="latex-raw-editor" class="latex-editor" spellcheck="false"></textarea>
+                  <div class="btn-row" style="margin-top:8px;justify-content:flex-end;">
+                    <button type="button" class="btn btn-sm" id="btn-reset-latex">Reset to Generated</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-compile-latex">Compile LaTeX</button>
+                  </div>
+                </details>
+
+                <pre id="res-tex-box" class="tex-box hidden"></pre>
+              </div>
+            </div>
+
+            <!-- Cold Email Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Cold Email</h2>
+                  <div class="card-subtitle" id="email-card-subtitle">Creates a Gmail Draft with the PDF attached (never auto-sends)</div>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="btn-save-email">Save Edits</button>
+                  <button type="button" class="btn btn-sm" id="btn-copy-email">Copy</button>
+                  <button type="button" class="btn btn-sm btn-accent" id="btn-gmail-draft">Create Gmail Draft</button>
+                  <button type="button" class="btn btn-sm btn-accent hidden" id="btn-copy-email-download-pdf">Copy Email &amp; Download PDF</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="field-row">
+                  <div class="field">
+                    <label for="out-email-to">To</label>
+                    <input id="out-email-to" type="email" placeholder="recruiter@company.com" />
+                  </div>
+                  <div class="field">
+                    <label for="out-email-subject">Subject</label>
+                    <input id="out-email-subject" type="text" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="out-email-body">Body</label>
+                  <textarea id="out-email-body" rows="7"></textarea>
+                </div>
+                <div id="gmail-draft-notice" class="notice ok hidden"></div>
+              </div>
+            </div>
+
+            <!-- LinkedIn DM Card -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">LinkedIn DM</h2>
+                  <div class="card-subtitle">Concise, human message ready for 1-click copy &amp; open</div>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="btn-save-dm">Save Edits</button>
+                  <button type="button" class="btn btn-sm" id="btn-copy-dm">Copy DM</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-linkedin-open">Copy &amp; Open LinkedIn</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="field">
+                  <label for="out-linkedin-dm">
+                    <span>Message</span>
+                    <span class="section-note" id="dm-char-count">0 / 360 chars</span>
+                  </label>
+                  <textarea id="out-linkedin-dm" rows="4"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== APPLICATIONS TAB ==================== -->
+    <section id="view-applications" class="view">
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Application Log</h2>
+            <div class="card-subtitle">Stored locally in SQLite (<code>outreach.db</code>)</div>
+          </div>
+          <div class="btn-row">
+            <input type="search" id="app-search" placeholder="Search company, role, recruiter..." style="width:230px;" />
+            <select id="app-status-filter" style="width:150px;">
+              <option value="">All statuses</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="btn-refresh-apps">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>Recruiter</th>
+                <th>ATS</th>
+                <th>Resume</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="apps-tbody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-soft);padding:28px;">No applications logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MASTER BANK TAB ==================== -->
+    <section id="view-master" class="view">
+      <!-- Upload Resume to Sync Master Bank -->
+      <div class="card import-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Upload Resume to Sync Master Bank</h2>
+            <div class="card-subtitle">Upload an existing resume (<code>.pdf</code>, <code>.docx</code>, or <code>.txt</code>, max 5&nbsp;MB) &mdash; detects <strong>only missing info</strong> without duplicating existing entries</div>
+          </div>
+          <span class="pill ok"><span class="dot"></span>Auto-backup before merge</span>
+        </div>
+        <div class="card-body">
+          <div class="upload-row">
+            <input type="file" id="resume-upload-input" class="upload-input" accept=".pdf,.docx,.txt" />
+            <button type="button" class="btn btn-primary" id="btn-extract-missing">Extract Missing Info</button>
+          </div>
+          <div id="upload-file-meta" class="section-note" style="margin-top:6px;"></div>
+          <div id="upload-error" class="notice err hidden"></div>
+
+          <div id="diff-preview" class="import-preview hidden">
+            <div class="ats-head">
+              <div>
+                <strong style="font-size:13px;color:var(--ok);" id="diff-preview-title">Preview Diff (not saved yet)</strong>
+                <div class="meta-tags" id="diff-count-badges" style="margin-top:5px;"></div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btn-discard-diff">Discard</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-diff-merge">Confirm &amp; Merge into Master Bank</button>
+              </div>
+            </div>
+            <div class="import-preview-items" id="diff-preview-items"></div>
+            <div id="diff-notes" class="section-note" style="margin-top:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Magic Import -->
+      <div class="card import-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Smart Magic Import</h2>
+            <div class="card-subtitle">Paste unstructured notes, an old resume, or AI chat output &mdash; preview first, then safely merge into <code>master_data.json</code></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="btn-clear-import">Clear</button>
+            <button type="button" class="btn btn-sm btn-accent" id="btn-parse-import">Parse with AI</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <details class="prompt-helper">
+            <summary>Need info from your AI chats? Copy a prompt</summary>
+            <div class="prompt-grid">
+              <div class="prompt-tile">
+                <strong>Project Extractor</strong>
+                <p>Paste into a chat where you built a project.</p>
+                <div class="prompt-snippet" id="prompt-preview-project"></div>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="project" style="margin-top:auto;">Copy Prompt</button>
+              </div>
+              <div class="prompt-tile">
+                <strong>Internship / Experience Extractor</strong>
+                <p>Turn messy internship notes into resume-ready facts.</p>
+                <div class="prompt-snippet" id="prompt-preview-experience"></div>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="experience" style="margin-top:auto;">Copy Prompt</button>
+              </div>
+              <div class="prompt-tile">
+                <strong>Full Resume / LinkedIn Cleaner</strong>
+                <p>Clean up an old resume or LinkedIn export.</p>
+                <div class="prompt-snippet" id="prompt-preview-resume"></div>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="resume" style="margin-top:auto;">Copy Prompt</button>
+              </div>
+            </div>
+          </details>
+
+          <textarea id="import-raw-text" rows="5" placeholder="Paste anything here — a project summary, internship notes, or an old resume..."></textarea>
+          <div id="import-error" class="notice err hidden"></div>
+
+          <div id="import-preview" class="import-preview hidden">
+            <div class="ats-head">
+              <div>
+                <strong style="font-size:13px;color:var(--ok);">Extracted Preview (not saved yet)</strong>
+                <div class="meta-tags" id="import-count-badges" style="margin-top:5px;"></div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="btn-discard-import">Discard</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-confirm-merge">Confirm &amp; Merge into Master Bank</button>
+              </div>
+            </div>
+            <div class="import-preview-items" id="import-preview-items"></div>
+            <details style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">
+              <summary style="cursor:pointer;">Inspect raw extracted JSON</summary>
+              <pre class="tex-box" id="import-preview-json" style="margin-top:6px;max-height:220px;"></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="master-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Bank Summary</h2>
+              <div class="card-subtitle">Locked facts Gemini draws from</div>
+            </div>
+          </div>
+          <div class="card-body" id="master-summary">Loading...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">data/master_data.json</h2>
+              <div class="card-subtitle">Edit directly and save; validated before overwriting</div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="btn-format-json">Format JSON</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-save-master">Save Master Bank</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="master-error" class="notice err hidden" style="margin-top:0;margin-bottom:10px;"></div>
+            <textarea id="master-json-editor" class="mono" rows="28" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script>
+    const HOSTED_MODE = {{ 'true' if hosted_mode else 'false' }};
+    const LS_KEYS = {
+      apiKey: "rolefit_gemini_api_key",
+      masterData: "rolefit_master_data",
+      apps: "rolefit_applications",
+    };
+
+    const state = {
+      status: null,
+      currentApp: null,
+      currentResume: null,
+      currentRunId: null,
+      lastGoodTex: "",
+      showTex: false,
+      statuses: ["drafted", "gmail_draft", "sent", "replied", "interview", "rejected", "archived"],
+    };
+
+    function getByokKey() {
+      return (localStorage.getItem(LS_KEYS.apiKey) || "").trim();
+    }
+    function getLocalMasterData() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.masterData);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+    function setLocalMasterData(data) {
+      localStorage.setItem(LS_KEYS.masterData, JSON.stringify(data));
+    }
+    function getLocalApps() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.apps);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+    function setLocalApps(apps) {
+      localStorage.setItem(LS_KEYS.apps, JSON.stringify(apps));
+    }
+    function computeLocalStats(apps) {
+      const by_status = {};
+      state.statuses.forEach((s) => (by_status[s] = 0));
+      let compiled = 0, onePage = 0, atsSum = 0, atsCnt = 0;
+      apps.forEach((a) => {
+        if (by_status[a.status] !== undefined) by_status[a.status]++;
+        if (a.page_count != null) { compiled++; if (a.one_page_valid) onePage++; }
+        if (a.ats_score_pct != null) { atsSum += Number(a.ats_score_pct); atsCnt++; }
+      });
+      return {
+        total: apps.length,
+        by_status,
+        gmail_drafts_created: 0,
+        compiled_count: compiled,
+        one_page_valid_count: onePage,
+        one_page_rate: compiled ? Math.round((onePage / compiled) * 100) : null,
+        avg_ats_score: atsCnt ? Math.round(atsSum / atsCnt) : null,
+      };
+    }
+    function upsertLocalApp(app) {
+      const apps = getLocalApps();
+      const idx = apps.findIndex((x) => String(x.id) === String(app.id));
+      if (idx >= 0) apps[idx] = { ...apps[idx], ...app };
+      else apps.unshift(app);
+      setLocalApps(apps);
+      $("nav-app-count").textContent = apps.length;
+    }
+
+    const STATUS_LABELS = {
+      drafted: "Drafted",
+      gmail_draft: "Gmail Draft",
+      sent: "Sent",
+      replied: "Replied",
+      interview: "Interview",
+      rejected: "Rejected",
+      archived: "Archived",
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg, kind = "") {
+      const el = document.createElement("div");
+      el.className = `toast ${kind}`;
+      el.textContent = msg;
+      $("toast-container").appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (HOSTED_MODE) {
+        const k = getByokKey();
+        if (k) headers["X-Gemini-API-Key"] = k;
+      }
+      if (opts.body && typeof opts.body === "object") {
+        headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(opts.body);
+      }
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+      if (!res.ok || data.ok === false) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[m]));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+        " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+      if (name === "applications") loadApplications();
+      if (name === "master") loadMasterData();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    async function loadStatus() {
+      try {
+        const data = await api("/api/status");
+        state.status = data;
+        state.statuses = data.statuses || state.statuses;
+
+        const gPill = $("pill-gemini");
+        if (HOSTED_MODE) {
+          const hasKey = Boolean(getByokKey());
+          gPill.className = `pill ${hasKey ? "ok" : "warn"}`;
+          gPill.innerHTML = `<span class="dot"></span>${hasKey ? `${data.gemini.model} (BYOK)` : "Add Gemini key"}`;
+          $("beta-banner").classList.remove("hidden");
+          $("pill-gmail").classList.add("hidden");
+          $("btn-gmail-draft").classList.add("hidden");
+          $("btn-copy-email-download-pdf").classList.remove("hidden");
+          $("email-card-subtitle").textContent = "Hosted Beta: copy the email and download your tailored PDF";
+          $("outreach-mode-note").innerHTML = "Hosted Beta Mode: data stays in your browser (<code>localStorage</code>).";
+          updateByokPill();
+          $("nav-app-count").textContent = getLocalApps().length;
+        } else {
+          gPill.className = `pill ${data.gemini.configured ? "ok" : "warn"}`;
+          gPill.innerHTML = `<span class="dot"></span>${data.gemini.configured ? data.gemini.model : "Gemini key missing"}`;
+          const mPill = $("pill-gmail");
+          if (data.gmail.authorized) {
+            mPill.className = "pill pill-btn ok";
+            mPill.innerHTML = `<span class="dot"></span>Gmail Drafts OK`;
+          } else if (data.gmail.credentials_file_exists) {
+            mPill.className = "pill pill-btn warn";
+            mPill.innerHTML = `<span class="dot"></span>Connect Gmail`;
+          } else {
+            mPill.className = "pill pill-btn";
+            mPill.innerHTML = `<span class="dot"></span>Gmail Setup`;
+          }
+          $("nav-app-count").textContent = data.stats?.total ?? 0;
+        }
+
+        const tPill = $("pill-tectonic");
+        tPill.className = `pill ${data.tectonic.available ? "ok" : "warn"}`;
+        tPill.title = data.tectonic.available ? (data.tectonic.version || data.tectonic.path) : (data.tectonic.hint || "");
+        tPill.innerHTML = `<span class="dot"></span>${data.tectonic.available ? "Tectonic ready" : "Tectonic missing"}`;
+
+        const filter = $("app-status-filter");
+        const prev = filter.value;
+        filter.innerHTML = `<option value="">All statuses</option>` +
+          state.statuses.map((s) => `<option value="${s}">${STATUS_LABELS[s] || s}</option>`).join("");
+        filter.value = prev;
+      } catch (err) {
+        toast(`Status check failed: ${err.message}`, "err");
+      }
+    }
+
+    function updateByokPill() {
+      const k = getByokKey();
+      const pill = $("byok-status-pill");
+      if (k) {
+        pill.className = "pill ok";
+        pill.innerHTML = `<span class="dot"></span>Key saved`;
+      } else {
+        pill.className = "pill warn";
+        pill.innerHTML = `<span class="dot"></span>No key`;
+      }
+      if (HOSTED_MODE && state.status) {
+        const gPill = $("pill-gemini");
+        gPill.className = `pill ${k ? "ok" : "warn"}`;
+        gPill.innerHTML = `<span class="dot"></span>${k ? `${state.status.gemini.model} (BYOK)` : "Add Gemini key"}`;
+      }
+    }
+
+    $("btn-toggle-key-vis").addEventListener("click", () => {
+      const inp = $("byok-key-input");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("btn-toggle-key-vis").textContent = show ? "Hide" : "Show";
+    });
+
+    $("btn-save-key").addEventListener("click", () => {
+      const val = $("byok-key-input").value.trim();
+      if (!val) {
+        localStorage.removeItem(LS_KEYS.apiKey);
+        updateByokPill();
+        toast("API key cleared from browser.");
+        return;
+      }
+      localStorage.setItem(LS_KEYS.apiKey, val);
+      updateByokPill();
+      toast("Gemini API key saved in your browser (localStorage).", "ok");
+    });
+
+    $("btn-copy-email-download-pdf").addEventListener("click", async () => {
+      const full = `Subject: ${$("out-email-subject").value.trim()}\n\n${$("out-email-body").value.trim()}`;
+      await copyText(full, "Email copied — downloading PDF...");
+      const pdfUrl = state.currentResume?.pdf_url;
+      if (pdfUrl) {
+        const a = document.createElement("a");
+        a.href = pdfUrl;
+        a.download = state.currentResume?.pdf_filename || "tailored_resume.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        toast("No compiled PDF available yet.", "err");
+      }
+    });
+
+    $("pill-gmail").addEventListener("click", async () => {
+      if (state.status?.gmail?.authorized) {
+        toast("Gmail is connected (Drafts only — never auto-sends).", "ok");
+        return;
+      }
+      if (!state.status?.gmail?.credentials_file_exists) {
+        toast("Save your Google OAuth Desktop JSON as credentials.json in the project root first.", "err");
+        return;
+      }
+      try {
+        toast("Opening Google OAuth consent in your browser...");
+        const res = await api("/api/gmail/connect", { method: "POST" });
+        toast(res.message || "Gmail connected!", "ok");
+        await loadStatus();
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+
+    // Preview Scrape
+    $("btn-preview-scrape").addEventListener("click", async () => {
+      const url = $("company_url").value.trim();
+      if (!url) {
+        toast("Enter a company URL first.", "err");
+        return;
+      }
+      const btn = $("btn-preview-scrape");
+      btn.disabled = true;
+      btn.textContent = "Scraping...";
+      try {
+        const res = await api("/api/scrape", { method: "POST", body: { company_url: url } });
+        $("scrape-preview-wrap").classList.remove("hidden");
+        $("scrape-meta").textContent = `${res.title || res.url} · ${res.char_count.toLocaleString()} chars${res.truncated ? " (truncated)" : ""}`;
+        $("scrape-preview").textContent = res.content.slice(0, 1400) + (res.content.length > 1400 ? "\n..." : "");
+        toast("Company context fetched.", "ok");
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Scrape";
+      }
+    });
+
+    $("btn-clear-form").addEventListener("click", () => {
+      $("tailor-form").reset();
+      $("scrape-preview-wrap").classList.add("hidden");
+      $("form-error").classList.add("hidden");
+    });
+
+    // Render tailored application result
+    function renderResult(app, resume) {
+      state.currentApp = app;
+      state.currentResume = resume;
+      if (resume.run_id || app.run_id) state.currentRunId = resume.run_id || app.run_id;
+
+      $("workspace-empty").classList.add("hidden");
+      $("workspace-result").classList.remove("hidden");
+
+      const tailored = app.tailored_json || {};
+      $("res-company-name").textContent = app.company_name || "Target Company";
+      $("res-role-focus").textContent = app.target_role || tailored.role_focus || app.company_url || "";
+      $("res-company-summary").textContent = app.company_summary || tailored.company_summary || "";
+
+      const tagsEl = $("res-project-tags");
+      const projs = app.selected_projects || [];
+      tagsEl.innerHTML = projs.map((id) => `<span class="tag">${escapeHtml(id)}</span>`).join("") +
+        (resume.compact_used ? `<span class="tag">compact layout</span>` : "");
+
+      const notes = tailored.tailoring_notes || [];
+      $("res-rationale").innerHTML = notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("");
+
+      // ATS Match Card
+      const ats = (app.ats_json && Object.keys(app.ats_json).length) ? app.ats_json : null;
+      const atsCard = $("ats-match-card");
+      if (ats && ats.total_count) {
+        const pct = Number(ats.ats_score_pct ?? app.ats_score_pct ?? 0);
+        const cls = pct >= 70 ? "" : (pct >= 50 ? "warn" : "err");
+        $("ats-score-text").textContent = `${pct}% (${ats.matched_count ?? 0}/${ats.total_count} keywords)`;
+        const fill = $("ats-bar-fill");
+        fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        fill.className = `ats-bar-fill ${cls}`;
+        $("ats-angle-text").textContent = ats.recommended_angle ? `Angle: ${ats.recommended_angle}` : "";
+
+        const matched = ats.matched_keywords || [];
+        const missing = ats.missing_keywords || [];
+        $("ats-matched-row").innerHTML = matched.length
+          ? `<span class="kw-label">Matched</span>` + matched.map((k) => `<span class="kw-pill match">${escapeHtml(k)}</span>`).join("")
+          : "";
+        $("ats-missing-row").innerHTML = missing.length
+          ? `<span class="kw-label">Missing</span>` + missing.map((k) => `<span class="kw-pill miss">${escapeHtml(k)}</span>`).join("")
+          : `<span class="kw-label">Missing</span><span class="section-note">None &mdash; 100% keyword coverage!</span>`;
+
+        $("ats-trace-summary").textContent = ats.trace_summary
+          ? `Agent Trace: ${ats.trace_summary}`
+          : "Agent Trace";
+        const traceItems = ats.agent_trace || [];
+        $("ats-trace-list").innerHTML = traceItems.map((t) => `<li>${escapeHtml(t)}</li>`).join("");
+
+        const hall = ats.hallucination_report || {};
+        const hallNote = $("ats-hallucination-note");
+        if (hall.stripped_skills && hall.stripped_skills.length) {
+          hallNote.textContent = `Auto-stripped unverified skill(s): ${hall.stripped_skills.join(", ")}`;
+        } else {
+          hallNote.textContent = "Zero unverified skills or project IDs detected.";
+        }
+        atsCard.classList.remove("hidden");
+      } else {
+        atsCard.classList.add("hidden");
+      }
+
+      const badge = $("res-page-badge");
+      if (resume.compiled && resume.one_page_valid) {
+        badge.className = "pill ok";
+        badge.innerHTML = `<span class="dot"></span>1 Page Valid`;
+      } else if (resume.compiled && resume.page_count) {
+        badge.className = "pill warn";
+        badge.innerHTML = `<span class="dot"></span>${resume.page_count} Pages`;
+      } else if (!resume.compiler_available) {
+        badge.className = "pill warn";
+        badge.innerHTML = `<span class="dot"></span>.tex Ready`;
+      } else {
+        badge.className = "pill err";
+        badge.innerHTML = `<span class="dot"></span>Compile Issue`;
+      }
+
+      const texBtn = $("btn-download-tex");
+      texBtn.href = resume.tex_url || "#";
+      texBtn.classList.toggle("hidden", !resume.tex_url);
+
+      const pdfBtn = $("btn-download-pdf");
+      pdfBtn.href = resume.pdf_url || "#";
+      pdfBtn.classList.toggle("hidden", !resume.pdf_url);
+
+      const notice = $("res-compile-notice");
+      const frame = $("res-pdf-frame");
+      const texBox = $("res-tex-box");
+
+      if (resume.error) {
+        notice.className = `notice ${resume.compiler_available ? "err" : "warn"}`;
+        notice.textContent = resume.error;
+        notice.classList.remove("hidden");
+      } else {
+        notice.classList.add("hidden");
+      }
+
+      if (resume.pdf_url) {
+        frame.src = `${resume.pdf_url}?t=${Date.now()}`;
+        frame.classList.remove("hidden");
+      } else {
+        frame.classList.add("hidden");
+        frame.removeAttribute("src");
+        state.showTex = true;
+      }
+
+      texBox.textContent = resume.tex_source || "";
+      texBox.classList.toggle("hidden", !state.showTex);
+      $("btn-toggle-tex").textContent = state.showTex ? "Hide .tex" : "View .tex";
+
+      // Sync Advanced LaTeX drawer & clear transient tweak errors
+      state.lastGoodTex = resume.tex_source || "";
+      $("latex-raw-editor").value = state.lastGoodTex;
+      $("latex-compile-error").classList.add("hidden");
+      $("tweak-error").classList.add("hidden");
+
+      // Outreach editors
+      $("out-email-to").value = app.recruiter_email || "";
+      $("out-email-subject").value = app.email_subject || "";
+      $("out-email-body").value = app.email_body || "";
+      $("out-linkedin-dm").value = app.linkedin_dm || "";
+      updateDmCounter();
+
+      const draftNotice = $("gmail-draft-notice");
+      if (app.gmail_draft_id) {
+        draftNotice.innerHTML = `Draft saved in Gmail (ID: <code>${escapeHtml(app.gmail_draft_id)}</code>). <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Open Gmail Drafts &rarr;</a>`;
+        draftNotice.classList.remove("hidden");
+      } else {
+        draftNotice.classList.add("hidden");
+      }
+    }
+
+    function updateDmCounter() {
+      const len = $("out-linkedin-dm").value.length;
+      const el = $("dm-char-count");
+      el.textContent = `${len} / 360 chars`;
+      el.style.color = len > 360 ? "var(--warn)" : "var(--text-soft)";
+    }
+    $("out-linkedin-dm").addEventListener("input", updateDmCounter);
+
+    $("btn-toggle-tex").addEventListener("click", () => {
+      state.showTex = !state.showTex;
+      $("res-tex-box").classList.toggle("hidden", !state.showTex);
+      $("btn-toggle-tex").textContent = state.showTex ? "Hide .tex" : "View .tex";
+    });
+
+    // Submit Tailor Form
+    $("tailor-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = $("form-error");
+      errBox.classList.add("hidden");
+
+      const company_url = $("company_url").value.trim();
+      const extra_context = $("extra_context").value.trim();
+      if (!company_url && !extra_context) {
+        errBox.textContent = "Enter a Company URL or paste job description context.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const btn = $("btn-tailor");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Running 3-Step ATS Agent...`;
+
+      try {
+        const bodyPayload = {
+          company_url,
+          target_role: $("target_role").value.trim(),
+          extra_context,
+          recruiter_name: $("recruiter_name").value.trim(),
+          recruiter_email: $("recruiter_email").value.trim(),
+          recruiter_linkedin: $("recruiter_linkedin").value.trim(),
+          compact: $("compact_mode").checked,
+        };
+        if (HOSTED_MODE) {
+          if (!getByokKey()) {
+            throw new Error("Paste your free Gemini API key in the top banner first.");
+          }
+          bodyPayload.master_data = getLocalMasterData();
+        }
+        const res = await api("/api/tailor", { method: "POST", body: bodyPayload });
+        state.showTex = !res.resume.pdf_url;
+        if (HOSTED_MODE) {
+          res.application.tex_url = res.resume.tex_url;
+          res.application.pdf_url = res.resume.pdf_url;
+          res.application.tex_source = res.resume.tex_source;
+          upsertLocalApp(res.application);
+        }
+        renderResult(res.application, { ...res.resume, run_id: res.run_id });
+        toast("Tailored resume & outreach ready!", "ok");
+        await loadStatus();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        toast("Tailoring failed — see error details.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tailor Resume & Outreach";
+      }
+    });
+
+    // Compact Recompile
+    $("btn-recompile-compact").addEventListener("click", async () => {
+      if (!state.currentApp) return;
+      const btn = $("btn-recompile-compact");
+      btn.disabled = true;
+      btn.textContent = "Compiling...";
+      try {
+        if (HOSTED_MODE) {
+          const res = await api("/api/tailor/refine", {
+            method: "POST",
+            body: {
+              run_id: state.currentRunId,
+              current_tailored_json: state.currentApp.tailored_json || {},
+              ats_json: state.currentApp.ats_json || {},
+              master_data: getLocalMasterData(),
+              user_instruction: "Keep all content intact; optimize concisely for compact 1-page fit.",
+              compact: true,
+            },
+          });
+          const updatedApp = { ...state.currentApp, tailored_json: res.tailored, tex_url: res.tex_url, pdf_url: res.pdf_url, tex_source: res.tex_source, page_count: res.page_count, one_page_valid: res.one_page_valid };
+          upsertLocalApp(updatedApp);
+          renderResult(updatedApp, { ...state.currentResume, ...res, compiled: true, compiler_available: true, compact_used: true });
+          toast("Recompiled in compact 1-page mode.", "ok");
+        } else {
+          const res = await api(`/api/applications/${state.currentApp.id}/recompile`, {
+            method: "POST",
+            body: { compact: true },
+          });
+          renderResult(res.application, res.resume);
+          toast("Recompiled in compact 1-page mode.", "ok");
+        }
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Compact Recompile";
+      }
+    });
+
+    // Tweak with AI (POST /api/tailor/refine)
+    async function applyAiTweak() {
+      if (!state.currentApp) {
+        toast("Generate or open an application first.", "err");
+        return;
+      }
+      const instruction = $("tweak-input").value.trim();
+      const errBox = $("tweak-error");
+      errBox.classList.add("hidden");
+      if (!instruction) {
+        errBox.textContent = "Enter a short tweak instruction first.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      const btn = $("btn-apply-tweak");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Tweaking...`;
+      try {
+        const refineBody = {
+          app_id: HOSTED_MODE ? null : state.currentApp.id,
+          run_id: state.currentRunId,
+          current_tailored_json: state.currentApp.tailored_json || {},
+          ats_json: state.currentApp.ats_json || {},
+          user_instruction: instruction,
+          use_brand_color: true,
+          compact: $("compact_mode").checked,
+        };
+        if (HOSTED_MODE) refineBody.master_data = getLocalMasterData();
+        const res = await api("/api/tailor/refine", {
+          method: "POST",
+          body: refineBody,
+        });
+        const updatedApp = res.application || {
+          ...state.currentApp,
+          run_id: res.run_id || state.currentRunId,
+          tailored_json: res.tailored,
+          selected_projects: res.tailored.selected_project_ids || [],
+          tex_filename: res.tex_filename,
+          pdf_filename: res.pdf_filename,
+          tex_url: res.tex_url,
+          pdf_url: res.pdf_url,
+          tex_source: res.tex_source,
+          page_count: res.page_count,
+          one_page_valid: res.one_page_valid,
+          ats_score_pct: res.ats?.ats_score_pct ?? state.currentApp.ats_score_pct,
+          ats_json: res.ats || state.currentApp.ats_json,
+          email_subject: res.tailored.cold_email_subject || state.currentApp.email_subject,
+          email_body: res.tailored.cold_email_body || state.currentApp.email_body,
+          linkedin_dm: res.tailored.linkedin_dm || state.currentApp.linkedin_dm,
+          updated_at: new Date().toISOString(),
+        };
+        if (HOSTED_MODE) upsertLocalApp(updatedApp);
+        renderResult(updatedApp, {
+          run_id: res.run_id || state.currentRunId,
+          tex_filename: res.tex_filename,
+          pdf_filename: res.pdf_filename,
+          tex_url: res.tex_url,
+          pdf_url: res.pdf_url,
+          compiled: true,
+          compiler_available: true,
+          page_count: res.page_count,
+          one_page_valid: res.one_page_valid,
+          compact_used: res.compact_used,
+          error: null,
+          tex_source: res.tex_source,
+        });
+        $("tweak-input").value = "";
+        toast("Tweak applied & PDF updated!", "ok");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        toast("Tweak failed — last valid PDF kept intact.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Apply Tweak";
+      }
+    }
+
+    $("btn-apply-tweak").addEventListener("click", applyAiTweak);
+    $("tweak-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyAiTweak();
+      }
+    });
+
+    // Advanced: Edit LaTeX drawer (POST /api/resume/recompile)
+    $("btn-reset-latex").addEventListener("click", () => {
+      $("latex-raw-editor").value = state.lastGoodTex || "";
+      $("latex-compile-error").classList.add("hidden");
+      toast("Reset editor to last generated .tex.");
+    });
+
+    $("btn-compile-latex").addEventListener("click", async () => {
+      if (!state.currentApp) return;
+      const errBox = $("latex-compile-error");
+      errBox.classList.add("hidden");
+      const raw_tex = $("latex-raw-editor").value;
+      const slug = state.currentResume?.tex_filename || state.currentApp.tex_filename || state.currentApp.company_name || "resume";
+
+      const btn = $("btn-compile-latex");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Compiling...`;
+      try {
+        const res = await api("/api/resume/recompile", {
+          method: "POST",
+          body: {
+            raw_tex,
+            company_slug: slug,
+            app_id: HOSTED_MODE ? null : state.currentApp.id,
+            run_id: state.currentRunId,
+          },
+        });
+        const updatedApp = res.application || {
+          ...state.currentApp,
+          tex_filename: res.tex_filename,
+          pdf_filename: res.pdf_filename,
+          tex_url: res.tex_url,
+          pdf_url: res.pdf_url,
+          tex_source: res.tex_source,
+          page_count: res.page_count,
+          one_page_valid: res.one_page_valid,
+          updated_at: new Date().toISOString(),
+        };
+        if (HOSTED_MODE) upsertLocalApp(updatedApp);
+        renderResult(updatedApp, {
+          ...state.currentResume,
+          run_id: res.run_id || state.currentRunId,
+          tex_filename: res.tex_filename,
+          pdf_filename: res.pdf_filename,
+          tex_url: res.tex_url,
+          pdf_url: res.pdf_url,
+          compiled: true,
+          compiler_available: true,
+          page_count: res.page_count,
+          one_page_valid: res.one_page_valid,
+          error: res.page_count > 1 ? `Resume rendered to ${res.page_count} pages (target: 1 page).` : null,
+          tex_source: res.tex_source,
+        });
+        toast(`Compiled cleanly (${res.page_count} page${res.page_count === 1 ? "" : "s"})!`, "ok");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        toast("LaTeX error — last valid PDF kept intact.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Compile LaTeX";
+      }
+    });
+
+    // Save email / DM edits
+    async function saveOutreachEdits(kind) {
+      if (!state.currentApp) return;
+      const body = kind === "email"
+        ? {
+            recruiter_email: $("out-email-to").value.trim(),
+            email_subject: $("out-email-subject").value.trim(),
+            email_body: $("out-email-body").value.trim(),
+          }
+        : { linkedin_dm: $("out-linkedin-dm").value.trim() };
+      if (HOSTED_MODE) {
+        const updated = { ...state.currentApp, ...body, updated_at: new Date().toISOString() };
+        state.currentApp = updated;
+        upsertLocalApp(updated);
+        toast(kind === "email" ? "Email saved in browser." : "LinkedIn DM saved in browser.", "ok");
+        return;
+      }
+      try {
+        const res = await api(`/api/applications/${state.currentApp.id}`, { method: "PATCH", body });
+        state.currentApp = res.application;
+        toast(kind === "email" ? "Email saved." : "LinkedIn DM saved.", "ok");
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    }
+    $("btn-save-email").addEventListener("click", () => saveOutreachEdits("email"));
+    $("btn-save-dm").addEventListener("click", () => saveOutreachEdits("dm"));
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(successMsg, "ok");
+      } catch {
+        toast("Clipboard permission blocked — copy manually.", "err");
+      }
+    }
+
+    $("btn-copy-email").addEventListener("click", () => {
+      const full = `Subject: ${$("out-email-subject").value.trim()}\n\n${$("out-email-body").value.trim()}`;
+      copyText(full, "Cold email copied!");
+    });
+    $("btn-copy-dm").addEventListener("click", () => {
+      copyText($("out-linkedin-dm").value.trim(), "LinkedIn DM copied!");
+    });
+    $("btn-linkedin-open").addEventListener("click", async () => {
+      await copyText($("out-linkedin-dm").value.trim(), "DM copied — opening LinkedIn...");
+      const raw = (state.currentApp?.recruiter_linkedin || $("recruiter_linkedin").value || "").trim();
+      const target = raw
+        ? (raw.match(/^https?:\/\//i) ? raw : `https://${raw}`)
+        : "https://www.linkedin.com/messaging/";
+      window.open(target, "_blank", "noopener,noreferrer");
+    });
+
+    // Create Gmail Draft
+    $("btn-gmail-draft").addEventListener("click", async () => {
+      if (!state.currentApp) return;
+      const btn = $("btn-gmail-draft");
+      btn.disabled = true;
+      btn.textContent = "Creating Draft...";
+      try {
+        const res = await api(`/api/applications/${state.currentApp.id}/gmail-draft`, {
+          method: "POST",
+          body: {
+            recruiter_email: $("out-email-to").value.trim(),
+            email_subject: $("out-email-subject").value.trim(),
+            email_body: $("out-email-body").value.trim(),
+          },
+        });
+        state.currentApp = res.application;
+        const notice = $("gmail-draft-notice");
+        const att = res.attached_file ? ` with ${escapeHtml(res.attached_file)} attached` : "";
+        notice.innerHTML = `Gmail Draft created${att}! <a href="${res.draft_url}" target="_blank" rel="noopener">Open Gmail Drafts &rarr;</a>`;
+        notice.classList.remove("hidden");
+        toast("Gmail draft created (not sent).", "ok");
+        await loadStatus();
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Gmail Draft";
+      }
+    });
+
+    // Applications Tab
+    async function loadApplications() {
+      const q = $("app-search").value.trim().toLowerCase();
+      const status = $("app-status-filter").value;
+
+      if (HOSTED_MODE) {
+        const all = getLocalApps();
+        const filtered = all.filter((a) => {
+          if (status && a.status !== status) return false;
+          if (q) {
+            const hay = `${a.company_name || ""} ${a.target_role || ""} ${a.recruiter_name || ""} ${a.recruiter_email || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        renderStats(computeLocalStats(all));
+        renderAppsTable(filtered);
+        $("nav-app-count").textContent = all.length;
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (status) params.set("status", status);
+
+      try {
+        const data = await api(`/api/applications?${params.toString()}`);
+        renderStats(data.stats);
+        renderAppsTable(data.applications);
+        $("nav-app-count").textContent = data.stats.total ?? 0;
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    }
+
+    function renderStats(stats) {
+      if (!stats) return;
+      const bs = stats.by_status || {};
+      const cards = [
+        ["Total Applications", stats.total ?? 0],
+        ["Avg ATS Score", stats.avg_ats_score != null ? `${stats.avg_ats_score}%` : "—"],
+        ["Gmail Drafts", stats.gmail_drafts_created ?? 0],
+        ["Sent", bs.sent ?? 0],
+        ["Replied", bs.replied ?? 0],
+        ["Interviews", bs.interview ?? 0],
+        ["1-Page Valid", stats.one_page_rate != null ? `${stats.one_page_rate}%` : "—"],
+      ];
+      $("stats-grid").innerHTML = cards.map(([label, val]) => `
+        <div class="stat-card">
+          <div class="stat-label">${escapeHtml(label)}</div>
+          <div class="stat-value">${escapeHtml(val)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderAppsTable(apps) {
+      const tbody = $("apps-tbody");
+      if (!apps.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-soft);padding:28px;">No matching applications yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = apps.map((a) => {
+        const atsBadge = a.ats_score_pct != null
+          ? `<span class="pill ${a.ats_score_pct >= 70 ? "ok" : (a.ats_score_pct >= 50 ? "warn" : "err")}"><span class="dot"></span>${a.ats_score_pct}%</span>`
+          : `<span class="section-note">—</span>`;
+        const pdfHref = a.pdf_url || (a.pdf_filename ? `/output/${encodeURIComponent(a.pdf_filename)}` : "");
+        const texHref = a.tex_url || (a.tex_filename ? `/output/${encodeURIComponent(a.tex_filename)}` : "");
+        const resumeBadge = pdfHref
+          ? `<a href="${escapeHtml(pdfHref)}" target="_blank" class="pill ${a.one_page_valid ? "ok" : "warn"}" style="text-decoration:none;"><span class="dot"></span>${a.page_count ? `${a.page_count}p PDF` : "PDF"}</a>`
+          : (texHref ? `<a href="${escapeHtml(texHref)}" target="_blank" class="pill" style="text-decoration:none;"><span class="dot"></span>.tex</a>` : "—");
+        const opts = state.statuses.map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${STATUS_LABELS[s] || s}</option>`).join("");
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(a.company_name)}</strong>
+              <div class="section-note">${escapeHtml(a.target_role || a.company_url)}</div>
+            </td>
+            <td>
+              ${escapeHtml(a.recruiter_name || "—")}
+              <div class="section-note">${escapeHtml(a.recruiter_email || "")}</div>
+            </td>
+            <td>${atsBadge}</td>
+            <td>${resumeBadge}</td>
+            <td>
+              <select class="status-select" data-id="${a.id}" style="width:130px;padding:4px 7px;font-size:12px;">${opts}</select>
+            </td>
+            <td class="section-note">${formatDate(a.updated_at)}</td>
+            <td style="text-align:right;">
+              <div class="btn-row" style="justify-content:flex-end;">
+                <button type="button" class="btn btn-sm btn-open-app" data-id="${a.id}">Open</button>
+                <button type="button" class="btn btn-sm btn-danger btn-del-app" data-id="${a.id}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".status-select").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          if (HOSTED_MODE) {
+            const apps = getLocalApps();
+            const found = apps.find((x) => String(x.id) === String(sel.dataset.id));
+            if (found) {
+              found.status = sel.value;
+              found.updated_at = new Date().toISOString();
+              setLocalApps(apps);
+              renderStats(computeLocalStats(apps));
+              toast(`Status updated to ${STATUS_LABELS[sel.value] || sel.value}.`, "ok");
+            }
+            return;
+          }
+          try {
+            const res = await api(`/api/applications/${sel.dataset.id}`, {
+              method: "PATCH",
+              body: { status: sel.value },
+            });
+            renderStats(res.stats);
+            toast(`Status updated to ${STATUS_LABELS[sel.value] || sel.value}.`, "ok");
+          } catch (err) {
+            toast(err.message, "err");
+          }
+        });
+      });
+
+      tbody.querySelectorAll(".btn-open-app").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (HOSTED_MODE) {
+            const a = getLocalApps().find((x) => String(x.id) === String(btn.dataset.id));
+            if (!a) return;
+            $("company_url").value = a.company_url || "";
+            $("target_role").value = a.target_role || "";
+            $("recruiter_name").value = a.recruiter_name || "";
+            $("recruiter_email").value = a.recruiter_email || "";
+            $("recruiter_linkedin").value = a.recruiter_linkedin || "";
+            state.showTex = !a.pdf_url;
+            renderResult(a, {
+              run_id: a.run_id || a.id,
+              tex_filename: a.tex_filename,
+              pdf_filename: a.pdf_filename,
+              tex_url: a.tex_url,
+              pdf_url: a.pdf_url,
+              compiled: Boolean(a.pdf_url),
+              compiler_available: Boolean(state.status?.tectonic?.available),
+              page_count: a.page_count,
+              one_page_valid: a.one_page_valid,
+              compact_used: false,
+              error: null,
+              tex_source: a.tex_source || "",
+            });
+            switchTab("workspace");
+            return;
+          }
+          try {
+            const data = await api(`/api/applications/${btn.dataset.id}`);
+            const a = data.application;
+            $("company_url").value = a.company_url || "";
+            $("target_role").value = a.target_role || "";
+            $("recruiter_name").value = a.recruiter_name || "";
+            $("recruiter_email").value = a.recruiter_email || "";
+            $("recruiter_linkedin").value = a.recruiter_linkedin || "";
+            state.showTex = !data.pdf_url;
+            renderResult(a, {
+              tex_filename: a.tex_filename,
+              pdf_filename: a.pdf_filename,
+              tex_url: data.tex_url,
+              pdf_url: data.pdf_url,
+              compiled: Boolean(data.pdf_url),
+              compiler_available: Boolean(state.status?.tectonic?.available),
+              page_count: a.page_count,
+              one_page_valid: a.one_page_valid,
+              compact_used: false,
+              error: null,
+              tex_source: data.tex_source || "",
+            });
+            switchTab("workspace");
+          } catch (err) {
+            toast(err.message, "err");
+          }
+        });
+      });
+
+      tbody.querySelectorAll(".btn-del-app").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this application log entry?")) return;
+          if (HOSTED_MODE) {
+            setLocalApps(getLocalApps().filter((x) => String(x.id) !== String(btn.dataset.id)));
+            toast("Deleted.", "ok");
+            loadApplications();
+            return;
+          }
+          try {
+            await api(`/api/applications/${btn.dataset.id}`, { method: "DELETE" });
+            toast("Deleted.", "ok");
+            loadApplications();
+          } catch (err) {
+            toast(err.message, "err");
+          }
+        });
+      });
+    }
+
+    $("btn-refresh-apps").addEventListener("click", loadApplications);
+    $("app-status-filter").addEventListener("change", loadApplications);
+    let searchTimer;
+    $("app-search").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadApplications, 220);
+    });
+
+    // Master Bank Tab
+    async function loadMasterData() {
+      if (HOSTED_MODE) {
+        let local = getLocalMasterData();
+        if (!local) {
+          try {
+            const res = await api("/api/master-data");
+            local = res.data;
+            setLocalMasterData(local);
+          } catch (err) {
+            toast(err.message, "err");
+            return;
+          }
+        }
+        $("master-json-editor").value = JSON.stringify(local, null, 2);
+        $("master-error").classList.add("hidden");
+        renderMasterSummary(local);
+        return;
+      }
+      try {
+        const res = await api("/api/master-data");
+        $("master-json-editor").value = JSON.stringify(res.data, null, 2);
+        $("master-error").classList.add("hidden");
+        renderMasterSummary(res.data);
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    }
+
+    function renderMasterSummary(data) {
+      const p = data.profile || {};
+      const exps = data.experience || [];
+      const projs = data.projects || [];
+      const leads = data.leadership || [];
+      const certs = data.certifications || [];
+      const skills = Object.entries(data.skills || {});
+
+      $("master-summary").innerHTML = `
+        <div style="margin-bottom:12px;">
+          <strong style="font-size:14px;">${escapeHtml(p.name || "Unnamed")}</strong>
+          ${p.headline ? `<div style="font-size:12px;color:var(--accent);font-weight:500;">${escapeHtml(p.headline)}</div>` : ""}
+          <div class="section-note">${escapeHtml(p.email || "")}${p.location ? ` · ${escapeHtml(p.location)}` : ""}</div>
+        </div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">
+          Experience (${exps.length})
+        </div>
+        ${exps.map((e) => `<div class="proj-item"><strong>${escapeHtml(e.role)}</strong><span>${escapeHtml(e.company)} · ${escapeHtml(e.dates)}</span></div>`).join("")}
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:12px 0 6px;">
+          Projects (${projs.length})
+        </div>
+        ${projs.map((pr) => `<div class="proj-item"><strong>${escapeHtml(pr.name)}</strong><span><code>${escapeHtml(pr.id)}</code> · ${escapeHtml((pr.tech_stack || []).slice(0, 4).join(", "))}</span></div>`).join("")}
+        ${leads.length ? `
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:12px 0 6px;">
+          Leadership (${leads.length})
+        </div>
+        ${leads.map((l) => `<div class="proj-item"><strong>${escapeHtml(l.title)}</strong><span>${escapeHtml(l.organization || l.description || "")}</span></div>`).join("")}` : ""}
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:12px 0 6px;">
+          Skill Groups (${skills.length})
+        </div>
+        <div class="meta-tags">
+          ${skills.map(([cat, list]) => `<span class="tag">${escapeHtml(cat)} (${list.length})</span>`).join("")}
+        </div>
+        ${certs.length ? `
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:12px 0 6px;">
+          Certifications (${certs.length})
+        </div>
+        <div class="meta-tags">
+          ${certs.map((c) => `<span class="tag">${escapeHtml(c)}</span>`).join("")}
+        </div>` : ""}
+      `;
+    }
+
+    $("btn-format-json").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse($("master-json-editor").value);
+        $("master-json-editor").value = JSON.stringify(parsed, null, 2);
+        $("master-error").classList.add("hidden");
+      } catch (err) {
+        $("master-error").textContent = `JSON syntax error: ${err.message}`;
+        $("master-error").classList.remove("hidden");
+      }
+    });
+
+    $("btn-save-master").addEventListener("click", async () => {
+      const errBox = $("master-error");
+      errBox.classList.add("hidden");
+      let parsed;
+      try {
+        parsed = JSON.parse($("master-json-editor").value);
+      } catch (err) {
+        errBox.textContent = `Invalid JSON: ${err.message}`;
+        errBox.classList.remove("hidden");
+        return;
+      }
+      try {
+        const res = await api("/api/master-data", { method: "PUT", body: { data: parsed } });
+        if (HOSTED_MODE) setLocalMasterData(res.data);
+        renderMasterSummary(res.data);
+        toast(HOSTED_MODE ? "Master Bank saved in your browser!" : "master_data.json saved!", "ok");
+        loadStatus();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    // Upload Resume to Sync Master Bank (Smart Diff + Checkbox Merge)
+    let pendingDiff = null;
+
+    $("resume-upload-input").addEventListener("change", () => {
+      const f = $("resume-upload-input").files[0];
+      $("upload-file-meta").textContent = f
+        ? `Selected: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`
+        : "";
+      $("upload-error").classList.add("hidden");
+    });
+
+    function resetDiffPreview() {
+      pendingDiff = null;
+      $("diff-preview").classList.add("hidden");
+      $("upload-error").classList.add("hidden");
+    }
+
+    $("btn-discard-diff").addEventListener("click", resetDiffPreview);
+
+    function renderDiffPreview(res) {
+      pendingDiff = res.diff;
+      const d = res.diff || {};
+      const c = res.summary_counts || {};
+      const labels = [
+        ["contact_updates", "Contact"],
+        ["education", "Education"],
+        ["experience", "Experience"],
+        ["experience_additions", "Exp Update"],
+        ["projects", "Project"],
+        ["project_additions", "Project Update"],
+        ["skills", "Skill"],
+        ["leadership", "Leadership"],
+        ["achievements", "Achievement"],
+        ["certifications", "Certification"],
+      ];
+      const badges = labels
+        .filter(([k]) => (c[k] || 0) > 0)
+        .map(([k, lbl]) => `+${c[k]} ${lbl}${(c[k] > 1 && !lbl.endsWith("p") && lbl !== "Leadership" && lbl !== "Contact") ? "s" : ""}`);
+
+      $("diff-preview-title").textContent = badges.length
+        ? `Preview Diff from ${res.filename} (uncheck anything to skip)`
+        : `Your Master Bank is already up to date with ${res.filename}!`;
+      $("diff-count-badges").innerHTML = badges.length
+        ? badges.map((b) => `<span class="kw-pill match">${escapeHtml(b)}</span>`).join("")
+        : `<span class="kw-pill match">0 missing items</span>`;
+
+      const groups = [];
+      const addGroup = (title, rowsHtml) => {
+        if (rowsHtml.length) {
+          groups.push(`<div class="diff-group"><div class="diff-group-title">${escapeHtml(title)}</div>${rowsHtml.join("")}</div>`);
+        }
+      };
+
+      addGroup("Contact", (d.contact_updates || []).map((u, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="contact_updates" data-idx="${i}" />
+          <div><strong>${escapeHtml(u.field)}:</strong> ${escapeHtml(u.value)}</div>
+        </label>`));
+
+      addGroup("Education", (d.education || []).map((e, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="education" data-idx="${i}" />
+          <div><strong>${escapeHtml(e.degree)}</strong> &mdash; ${escapeHtml(e.institution)} ${e.dates ? `(${escapeHtml(e.dates)})` : ""}</div>
+        </label>`));
+
+      addGroup("Experience (New)", (d.experience || []).map((e, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="experience" data-idx="${i}" />
+          <div><strong>${escapeHtml(e.role)}</strong> at ${escapeHtml(e.company)} ${e.dates ? `(${escapeHtml(e.dates)})` : ""}
+            <div class="diff-sub">${escapeHtml((e.bullets || []).slice(0, 2).join(" · "))}</div>
+          </div>
+        </label>`));
+
+      addGroup("Experience Updates (Missing Bullets / Tools)", (d.experience_additions || []).map((a, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="experience_additions" data-idx="${i}" />
+          <div><strong>${escapeHtml(a.role)}</strong> (${escapeHtml(a.company)})
+            ${(a.new_bullets || []).map((b) => `<div class="diff-sub">+ ${escapeHtml(b)}</div>`).join("")}
+            ${(a.new_technologies || []).length ? `<div class="diff-sub">+ Tech: ${escapeHtml(a.new_technologies.join(", "))}</div>` : ""}
+          </div>
+        </label>`));
+
+      addGroup("Projects (New)", (d.projects || []).map((p, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="projects" data-idx="${i}" />
+          <div><strong>${escapeHtml(p.name)}</strong> <code>${escapeHtml(p.id)}</code>
+            <div class="diff-sub">${escapeHtml((p.tech_stack || []).join(", "))}${p.bullets?.[0] ? ` — ${escapeHtml(p.bullets[0])}` : ""}</div>
+          </div>
+        </label>`));
+
+      addGroup("Project Updates (Missing Bullets / Tech / URL)", (d.project_additions || []).map((a, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="project_additions" data-idx="${i}" />
+          <div><strong>${escapeHtml(a.name)}</strong> <code>${escapeHtml(a.id)}</code>
+            ${(a.new_bullets || []).map((b) => `<div class="diff-sub">+ ${escapeHtml(b)}</div>`).join("")}
+            ${(a.new_tech_stack || []).length ? `<div class="diff-sub">+ Tech: ${escapeHtml(a.new_tech_stack.join(", "))}</div>` : ""}
+            ${a.url ? `<div class="diff-sub">+ URL: ${escapeHtml(a.url)}</div>` : ""}
+          </div>
+        </label>`));
+
+      const skillRows = [];
+      (d.skills || []).forEach((g, gi) => {
+        (g.items || []).forEach((s, si) => {
+          skillRows.push(`
+            <label class="diff-check" style="display:inline-flex;margin-right:12px;">
+              <input type="checkbox" checked data-sec="skill_item" data-gi="${gi}" data-si="${si}" />
+              <span><strong>${escapeHtml(g.category)}:</strong> ${escapeHtml(s)}</span>
+            </label>`);
+        });
+      });
+      addGroup("Skills", skillRows);
+
+      addGroup("Leadership", (d.leadership || []).map((l, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="leadership" data-idx="${i}" />
+          <div><strong>${escapeHtml(l.title)}</strong>${l.organization ? `, ${escapeHtml(l.organization)}` : ""}${l.description ? ` &mdash; ${escapeHtml(l.description)}` : ""}</div>
+        </label>`));
+
+      addGroup("Achievements", (d.achievements || []).map((a, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="achievements" data-idx="${i}" />
+          <div>${escapeHtml(a)}</div>
+        </label>`));
+
+      addGroup("Certifications", (d.certifications || []).map((ct, i) => `
+        <label class="diff-check"><input type="checkbox" checked data-sec="certifications" data-idx="${i}" />
+          <div>${escapeHtml(ct)}</div>
+        </label>`));
+
+      $("diff-preview-items").innerHTML = groups.length
+        ? groups.join("")
+        : `<div class="section-note">Every contact field, experience, project, skill, leadership role, and achievement in this resume is already present in your Master Bank.</div>`;
+      $("diff-notes").textContent = (d.notes || []).length ? `Notes: ${d.notes.join(" · ")}` : "";
+      $("btn-confirm-diff-merge").disabled = groups.length === 0;
+      $("diff-preview").classList.remove("hidden");
+    }
+
+    $("btn-extract-missing").addEventListener("click", async () => {
+      const input = $("resume-upload-input");
+      const file = input.files[0];
+      const errBox = $("upload-error");
+      errBox.classList.add("hidden");
+      if (!file) {
+        errBox.textContent = "Choose a .pdf, .docx, or .txt resume file first.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        errBox.textContent = "File exceeds the 5 MB limit.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      const btn = $("btn-extract-missing");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Extracting...`;
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const headers = {};
+        if (HOSTED_MODE) {
+          const k = getByokKey();
+          if (k) headers["X-Gemini-API-Key"] = k;
+          const lm = getLocalMasterData();
+          if (lm) fd.append("master_data", JSON.stringify(lm));
+        }
+        const resp = await fetch("/api/master-bank/upload-resume", { method: "POST", body: fd, headers });
+        const data = await resp.json();
+        if (!resp.ok || data.ok === false) throw new Error(data.error || `HTTP ${resp.status}`);
+        renderDiffPreview(data);
+        toast(data.summary_counts?.total ? "Missing items found — review and confirm merge." : "Master Bank is already up to date!", "ok");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        toast("Extraction failed.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Extract Missing Info";
+      }
+    });
+
+    function collectCheckedDiff() {
+      const out = {
+        contact_updates: [],
+        education: [],
+        experience: [],
+        experience_additions: [],
+        projects: [],
+        project_additions: [],
+        skills: [],
+        leadership: [],
+        achievements: [],
+        certifications: [],
+      };
+      if (!pendingDiff) return out;
+      const root = $("diff-preview-items");
+      const simpleSecs = ["contact_updates", "education", "experience", "experience_additions", "projects", "project_additions", "leadership", "achievements", "certifications"];
+      simpleSecs.forEach((sec) => {
+        root.querySelectorAll(`input[data-sec="${sec}"]:checked`).forEach((cb) => {
+          const item = (pendingDiff[sec] || [])[Number(cb.dataset.idx)];
+          if (item !== undefined) out[sec].push(item);
+        });
+      });
+      const skillByCat = {};
+      root.querySelectorAll(`input[data-sec="skill_item"]:checked`).forEach((cb) => {
+        const grp = (pendingDiff.skills || [])[Number(cb.dataset.gi)];
+        const val = grp && (grp.items || [])[Number(cb.dataset.si)];
+        if (grp && val) {
+          if (!skillByCat[grp.category]) skillByCat[grp.category] = [];
+          skillByCat[grp.category].push(val);
+        }
+      });
+      out.skills = Object.entries(skillByCat).map(([category, items]) => ({ category, items }));
+      return out;
+    }
+
+    $("btn-confirm-diff-merge").addEventListener("click", async () => {
+      const approved = collectCheckedDiff();
+      const totalSelected = Object.entries(approved).reduce(
+        (sum, [k, arr]) => sum + (k === "skills" ? arr.reduce((s, g) => s + g.items.length, 0) : arr.length),
+        0
+      );
+      if (totalSelected === 0) {
+        toast("Check at least one item to merge.", "err");
+        return;
+      }
+      const btn = $("btn-confirm-diff-merge");
+      btn.disabled = true;
+      btn.textContent = "Merging...";
+      try {
+        const mergeBody = { diff: approved };
+        if (HOSTED_MODE) mergeBody.master_data = getLocalMasterData();
+        const res = await api("/api/master-bank/confirm-merge", { method: "POST", body: mergeBody });
+        if (HOSTED_MODE) setLocalMasterData(res.data);
+        $("master-json-editor").value = JSON.stringify(res.data, null, 2);
+        renderMasterSummary(res.data);
+        const addedTotal = Object.values(res.added || {}).reduce((a, b) => a + b, 0);
+        toast(`Merged ${addedTotal} item(s)! Backup saved to ${res.backup_file}.`, "ok");
+        $("resume-upload-input").value = "";
+        $("upload-file-meta").textContent = "";
+        resetDiffPreview();
+        loadStatus();
+      } catch (err) {
+        $("upload-error").textContent = err.message;
+        $("upload-error").classList.remove("hidden");
+        toast("Merge failed.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirm & Merge into Master Bank";
+      }
+    });
+
+    // Smart Magic Import + Copyable AI Prompts
+    const AI_EXTRACTOR_PROMPTS = {
+      project: `Summarize ONLY the project we actually built in this chat so I can import it into my resume bank.
+STRICT RULES: Do NOT invent any metrics, URLs, dates, or tools we didn't actually use. Leave anything missing blank.
+
+Output format:
+- Project Name:
+- Date / Year (only if mentioned):
+- Repo / Demo URL (only if mentioned):
+- Tech Stack (comma-separated):
+- 3 concise Action + Metric + Impact bullets (keep exact numbers/results only):
+- Additional skills demonstrated:`,
+
+      experience: `Turn my internship / research / work details from this chat into clean resume-ready notes.
+STRICT RULES: Use ONLY facts, tools, dates, and numbers actually discussed. Do NOT exaggerate or fabricate metrics.
+
+Output format:
+- Role Title:
+- Company / Institute:
+- Dates & Location (only if known):
+- Technologies Used (comma-separated):
+- 3-4 concise Action + Metric + Impact bullets:
+- Key skills/methods used:`,
+
+      resume: `Clean and structure the resume / LinkedIn text below into factual, deduplicated sections without inventing anything.
+STRICT RULES: Preserve exact dates, numbers, URLs, and tool names. Do NOT fabricate metrics or fill in missing fields.
+
+Output sections (include only sections present in the text):
+1. Experience (Role, Company, Dates, Technologies, Action + Metric + Impact bullets)
+2. Projects (Name, URL if present, Tech Stack, concise metric-focused bullets)
+3. Skills (grouped cleanly by category)
+4. Certifications / Achievements / Leadership`,
+    };
+
+    $("prompt-preview-project").textContent = AI_EXTRACTOR_PROMPTS.project;
+    $("prompt-preview-experience").textContent = AI_EXTRACTOR_PROMPTS.experience;
+    $("prompt-preview-resume").textContent = AI_EXTRACTOR_PROMPTS.resume;
+
+    document.querySelectorAll(".btn-copy-prompt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.prompt;
+        copyText(AI_EXTRACTOR_PROMPTS[key], `${key[0].toUpperCase() + key.slice(1)} prompt copied!`);
+      });
+    });
+
+    let pendingExtracted = null;
+
+    function resetImportPreview() {
+      pendingExtracted = null;
+      $("import-preview").classList.add("hidden");
+      $("import-error").classList.add("hidden");
+    }
+
+    function renderImportPreview(extracted) {
+      pendingExtracted = extracted;
+      const c = extracted.summary_counts || {};
+      const badges = [];
+      if (c.projects) badges.push(`+${c.projects} Project${c.projects > 1 ? "s" : ""}`);
+      if (c.experience) badges.push(`+${c.experience} Experience`);
+      if (c.skills) badges.push(`+${c.skills} Skill${c.skills > 1 ? "s" : ""}`);
+      if (c.certifications) badges.push(`+${c.certifications} Certification${c.certifications > 1 ? "s" : ""}`);
+      if (c.achievements) badges.push(`+${c.achievements} Achievement${c.achievements > 1 ? "s" : ""}`);
+      if (c.leadership) badges.push(`+${c.leadership} Leadership`);
+
+      $("import-count-badges").innerHTML = badges.length
+        ? badges.map((b) => `<span class="kw-pill match">${escapeHtml(b)}</span>`).join("")
+        : `<span class="kw-pill miss">No new structured items detected</span>`;
+
+      const sections = [];
+      if ((extracted.projects || []).length) {
+        sections.push(`<strong>Projects</strong><ul>` + extracted.projects.map((p) =>
+          `<li><strong>${escapeHtml(p.name)}</strong> <code>${escapeHtml(p.id)}</code>` +
+          (p.tech_stack?.length ? ` &mdash; ${escapeHtml(p.tech_stack.join(", "))}` : "") +
+          (p.bullets?.length ? `<div class="section-note">${escapeHtml(p.bullets[0])}</div>` : "") +
+          `</li>`
+        ).join("") + `</ul>`);
+      }
+      if ((extracted.experience || []).length) {
+        sections.push(`<strong>Experience</strong><ul>` + extracted.experience.map((e) =>
+          `<li><strong>${escapeHtml(e.title)}</strong> at ${escapeHtml(e.company)}` +
+          (e.dates ? ` (${escapeHtml(e.dates)})` : "") + `</li>`
+        ).join("") + `</ul>`);
+      }
+      if ((extracted.skills || []).length) {
+        sections.push(`<strong>Skills</strong><ul>` + extracted.skills.map((g) =>
+          `<li><strong>${escapeHtml(g.category)}:</strong> ${escapeHtml((g.items || []).join(", "))}</li>`
+        ).join("") + `</ul>`);
+      }
+      if ((extracted.certifications || []).length) {
+        sections.push(`<strong>Certifications</strong><ul>` + extracted.certifications.map((x) => `<li>${escapeHtml(x)}</li>`).join("") + `</ul>`);
+      }
+      if ((extracted.achievements || []).length) {
+        sections.push(`<strong>Achievements</strong><ul>` + extracted.achievements.map((x) => `<li>${escapeHtml(x)}</li>`).join("") + `</ul>`);
+      }
+      if ((extracted.leadership || []).length) {
+        sections.push(`<strong>Leadership</strong><ul>` + extracted.leadership.map((x) => `<li>${escapeHtml(x)}</li>`).join("") + `</ul>`);
+      }
+      if ((extracted.notes || []).length) {
+        sections.push(`<div class="section-note"><em>Notes:</em> ${escapeHtml(extracted.notes.join(" · "))}</div>`);
+      }
+
+      $("import-preview-items").innerHTML = sections.length
+        ? sections.join("")
+        : `<div class="section-note">Nothing structured was found in the pasted text. Try pasting more detail or using one of the copyable prompts above.</div>`;
+      $("import-preview-json").textContent = JSON.stringify(extracted, null, 2);
+      $("btn-confirm-merge").disabled = badges.length === 0;
+      $("import-preview").classList.remove("hidden");
+    }
+
+    $("btn-clear-import").addEventListener("click", () => {
+      $("import-raw-text").value = "";
+      resetImportPreview();
+    });
+    $("btn-discard-import").addEventListener("click", resetImportPreview);
+
+    $("btn-parse-import").addEventListener("click", async () => {
+      const raw_text = $("import-raw-text").value.trim();
+      const errBox = $("import-error");
+      errBox.classList.add("hidden");
+      if (!raw_text) {
+        errBox.textContent = "Paste some text first (project notes, internship details, or old resume).";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      const btn = $("btn-parse-import");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner" style="border-color:rgba(255,255,255,0.4);border-top-color:#fff;"></span> Parsing...`;
+      try {
+        const parseBody = { raw_text };
+        if (HOSTED_MODE) parseBody.master_data = getLocalMasterData();
+        const res = await api("/api/master/parse", { method: "POST", body: parseBody });
+        renderImportPreview(res.extracted);
+        toast("Parsed preview ready — review and confirm to merge.", "ok");
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+        toast("Parsing failed.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Parse with AI";
+      }
+    });
+
+    $("btn-confirm-merge").addEventListener("click", async () => {
+      if (!pendingExtracted) return;
+      const btn = $("btn-confirm-merge");
+      btn.disabled = true;
+      btn.textContent = "Merging...";
+      try {
+        const mergeBody = { extracted: pendingExtracted };
+        if (HOSTED_MODE) mergeBody.master_data = getLocalMasterData();
+        const res = await api("/api/master/merge", { method: "POST", body: mergeBody });
+        if (HOSTED_MODE) setLocalMasterData(res.data);
+        $("master-json-editor").value = JSON.stringify(res.data, null, 2);
+        renderMasterSummary(res.data);
+        const added = res.summary?.added || {};
+        const skipped = res.summary?.skipped_duplicates || {};
+        const addedTotal = Object.values(added).reduce((a, b) => a + b, 0);
+        const skippedTotal = Object.values(skipped).reduce((a, b) => a + b, 0);
+        toast(`Merged ${addedTotal} new item(s)` + (skippedTotal ? ` (${skippedTotal} duplicate(s) skipped)` : "") + ".", "ok");
+        $("import-raw-text").value = "";
+        resetImportPreview();
+        loadStatus();
+      } catch (err) {
+        $("import-error").textContent = err.message;
+        $("import-error").classList.remove("hidden");
+        toast("Merge failed.", "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirm & Merge into Master Bank";
+      }
+    });
+
+    // Boot
+    if (HOSTED_MODE) {
+      $("byok-key-input").value = getByokKey();
+      if (!getLocalMasterData()) {
+        loadMasterData();
+      }
+    }
+    loadStatus();
+  </script>
+</body>
+</html>

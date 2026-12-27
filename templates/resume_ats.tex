@@ -1,0 +1,169 @@
+((# RoleFit locked 2-column paracol LaTeX resume template (66% / 34%) #))
+((# Uses custom LaTeX-safe Jinja2 delimiters #))
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage{lmodern}
+\usepackage{anyfontsize}
+((* if compact *))
+\usepackage[letterpaper,top=0.38in,bottom=0.36in,left=0.40in,right=0.40in]{geometry}
+((* else *))
+\usepackage[letterpaper,top=0.45in,bottom=0.42in,left=0.45in,right=0.45in]{geometry}
+((* endif *))
+\usepackage{paracol}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\raggedright
+
+% Locked brand accent (validated 6-digit hex, defaults to 1E5AA8)
+\definecolor{Accent}{HTML}{((( accent_hex | default('1E5AA8') )))}
+\definecolor{Muted}{HTML}{555555}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=Accent
+}
+
+% Clean section headings
+((* if compact *))
+\titleformat{\section}{\fontsize{9.8}{11.2}\selectfont\bfseries\color{Accent}}{}{0em}{\MakeUppercase}[\vspace{-4pt}\textcolor{Accent}{\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1.2pt,topsep=1.5pt,parsep=0pt,partopsep=0pt}
+((* else *))
+\titleformat{\section}{\fontsize{10.3}{11.8}\selectfont\bfseries\color{Accent}}{}{0em}{\MakeUppercase}[\vspace{-3.2pt}\textcolor{Accent}{\titlerule[0.65pt]}]
+\titlespacing*{\section}{0pt}{8.5pt}{3.8pt}
+\setlist[itemize]{leftmargin=1.15em,itemsep=1.7pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+((* endif *))
+
+\begin{document}
+((* if compact *))
+\fontsize{9.3}{10.9}\selectfont
+((* else *))
+\fontsize{9.65}{11.4}\selectfont
+((* endif *))
+\color{black}
+
+\columnratio{0.66,0.34}
+\setlength{\columnsep}{18pt}
+\begin{paracol}{2}
+
+%=========================================================
+% LEFT COLUMN (66% width)
+%=========================================================
+\raggedright
+
+% 1. Header: Name + Target Role Subtitle
+{\fontsize{21}{24}\selectfont\bfseries ((( profile.name | tex )))}\\[2.5pt]
+((* if profile.headline *)){\fontsize{10.5}{12.5}\selectfont\color{Accent}\textbf{((( profile.headline | tex )))}}\\[2pt]((* endif *))
+
+% 2. Professional Summary
+((* if summary *))
+\section*{Professional Summary}
+((( summary | tex_rich )))
+((* endif *))
+
+% 3. Experience (up to 3 entries)
+((* if experience *))
+\section*{Experience}
+((* for exp in experience *))
+\textbf{((( exp.role | tex )))} \hfill {\fontsize{8.7}{10}\selectfont\color{Muted}((( exp.dates | tex )))}\\
+\textit{((( exp.company | tex )))}((* if exp.technologies *)) {\fontsize{8.5}{10}\selectfont\color{Muted} $\vert$ \textit{((( exp.technologies | tex )))}}((* endif *))
+\begin{itemize}
+((* for bullet in exp.bullets *))
+  \item ((( bullet | tex_rich )))
+((* endfor *))
+\end{itemize}
+((* if not loop.last *))\vspace{((* if compact *))4pt((* else *))5.5pt((* endif *))}
+((* endif *))
+((* endfor *))
+((* endif *))
+
+% 4. Projects (top 3 tailored projects)
+((* if projects *))
+\section*{Projects}
+((* for proj in projects *))
+\textbf{((( proj.name | tex )))((* if proj.url *)) \;[{\fontsize{8.6}{10}\selectfont\href{((( proj.url | tex_url )))}{GitHub}}]((* endif *))}((* if proj.date *)) \hfill {\fontsize{8.7}{10}\selectfont\color{Muted}((( proj.date | tex )))}((* endif *))\\
+((* if proj.tech_stack *)){\fontsize{8.5}{10}\selectfont\color{Muted}\textit{((( proj.tech_stack | tex )))}}
+((* endif *))
+\begin{itemize}
+((* for bullet in proj.bullets *))
+  \item ((( bullet | tex_rich )))
+((* endfor *))
+\end{itemize}
+((* if not loop.last *))\vspace{((* if compact *))4pt((* else *))5.5pt((* endif *))}
+((* endif *))
+((* endfor *))
+((* endif *))
+
+%=========================================================
+% RIGHT COLUMN (34% width — strict raggedright, no ugly hyphenation)
+%=========================================================
+\switchcolumn
+\raggedright
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy
+
+% 1. Contact (each item on its own line)
+\section*{Contact}
+((* if profile.phone *)){\fontsize{8.8}{10.5}\selectfont\textbf{Phone:} ((( profile.phone | tex )))}\\[2pt]((* endif *))
+((* if profile.email *)){\fontsize{8.8}{10.5}\selectfont\textbf{Email:} \href{mailto:((( profile.email | tex_url )))}{((( profile.email | tex )))}} \\[2pt]((* endif *))
+((* if profile.linkedin *)){\fontsize{8.8}{10.5}\selectfont\textbf{LinkedIn:} \href{((( profile.linkedin | tex_url )))}{((( profile.linkedin | url_label | tex )))}} \\[2pt]((* endif *))
+((* if profile.github *)){\fontsize{8.8}{10.5}\selectfont\textbf{GitHub:} \href{((( profile.github | tex_url )))}{((( profile.github | url_label | tex )))}}((* endif *))
+((* if profile.portfolio *))\\[2pt]{\fontsize{8.8}{10.5}\selectfont\textbf{Web:} \href{((( profile.portfolio | tex_url )))}{((( profile.portfolio | url_label | tex )))}}((* endif *))
+
+% 2. Education (explicit line breaks per block)
+((* if education *))
+\section*{Education}
+((* for edu in education *))
+{\fontsize{9.2}{10.8}\selectfont
+\textbf{((( edu.degree | tex )))}\\
+((( edu.institution | tex )))\\
+{\color{Muted}((( edu.dates | tex )))((* if edu.location *)) | ((( edu.location | tex )))((* endif *))}((* if edu.details *))\\
+{\fontsize{8.5}{10}\selectfont\color{Muted}((( edu.details | tex )))}((* endif *))
+}((* if not loop.last *))\\[7pt]
+((* endif *))
+((* endfor *))
+((* endif *))
+
+% 3. Skills (grouped by category, clean comma separators)
+((* if skills *))
+\section*{Skills}
+((* for group in skills *))
+{\fontsize{8.9}{10.8}\selectfont\textbf{((( group.category | tex ))):} ((( group['items'] | tex_commas )))}((* if not loop.last *))\\[5pt]
+((* endif *))
+((* endfor *))
+((* endif *))
+
+% 4. Leadership (structured bullets, bold titles, zero math-mode $ typos)
+((* if leadership_bullets *))
+\section*{Leadership}
+{\fontsize{8.8}{10.4}\selectfont
+\begin{itemize}
+((* for item in leadership_bullets *))
+  \item ((( item | tex_rich )))
+((* endfor *))
+\end{itemize}
+}
+((* endif *))
+
+% 5. Achievements (clean itemized list)
+((* if achievement_bullets *))
+\section*{Achievements}
+{\fontsize{8.8}{10.4}\selectfont
+\begin{itemize}
+((* for item in achievement_bullets *))
+  \item ((( item | tex_rich )))
+((* endfor *))
+\end{itemize}
+}
+((* endif *))
+
+\end{paracol}
+
+\end{document}

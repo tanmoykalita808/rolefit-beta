@@ -1,0 +1,79 @@
+{
+  "profile": {
+    "name": "Your Name",
+    "headline": "Software & Data Science Undergraduate",
+    "email": "you@example.com",
+    "phone": "+1-555-000-0000",
+    "location": "Your City, Country",
+    "linkedin": "https://linkedin.com/in/yourhandle",
+    "github": "https://github.com/yourhandle",
+    "portfolio": "",
+    "default_summary": "Undergraduate builder experienced in Python, data analysis, and shipping practical software projects. Replace this sample profile via Smart Magic Import or the JSON editor."
+  },
+  "education": [
+    {
+      "degree": "B.S. in Computer Science",
+      "institution": "Your University",
+      "dates": "2023--2027",
+      "location": "",
+      "details": ""
+    }
+  ],
+  "experience": [
+    {
+      "role": "Software Engineering Intern",
+      "company": "Example Corp",
+      "dates": "May 2025 -- Aug 2025",
+      "location": "Remote",
+      "technologies": ["Python", "SQL", "FastAPI"],
+      "bullets": [
+        "Built REST APIs serving 10K+ weekly requests and cut p95 latency by 25% using query indexing.",
+        "Automated data validation checks in Python and SQL, reducing manual QA time by 40%."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_sample_analytics",
+      "name": "Sample Analytics Dashboard",
+      "tagline": "Interactive metrics dashboard for product and growth tracking",
+      "url": "",
+      "date": "2025",
+      "tech_stack": ["Python", "Pandas", "SQL", "Streamlit"],
+      "keywords": ["analytics", "SQL", "Python", "dashboard", "data"],
+      "bullets": [
+        "Aggregated 50K+ event records using SQL and Pandas to track weekly retention and funnel conversion.",
+        "Shipped an interactive Streamlit dashboard enabling non-technical teammates to filter KPIs in seconds."
+      ]
+    },
+    {
+      "id": "proj_sample_ml_app",
+      "name": "Sample ML Classifier API",
+      "tagline": "End-to-end scikit-learn model served via FastAPI",
+      "url": "",
+      "date": "2025",
+      "tech_stack": ["Python", "Scikit-learn", "FastAPI", "Docker"],
+      "keywords": ["machine learning", "API", "Python", "Docker"],
+      "bullets": [
+        "Trained and evaluated a scikit-learn classification pipeline achieving 0.88 F1-score on held-out test data.",
+        "Containerized the FastAPI inference service with Docker for reproducible local deployment."
+      ]
+    }
+  ],
+  "skills": {
+    "Programming": ["Python", "SQL", "Git", "GitHub"],
+    "Data & ML": ["Pandas", "NumPy", "Scikit-learn", "Exploratory Data Analysis (EDA)"],
+    "Web & Tools": ["FastAPI", "Streamlit", "Docker", "VS Code"]
+  },
+  "leadership": [
+    {
+      "title": "Technical Club Lead",
+      "organization": "University Coding Club",
+      "description": "Organized 3 workshops and a hackathon for 100+ students."
+    }
+  ],
+  "achievements": [
+    "Finalist (Top 10 / 80 teams) at University Annual Hackathon."
+  ],
+  "certifications": []
+}
