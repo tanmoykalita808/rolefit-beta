@@ -203,6 +203,8 @@ def index():
 @app.route("/api/status", methods=["GET"])
 def api_status():
     if config.HOSTED_MODE:
+        tec_st = resume_builder.check_tectonic_status()
+        tec_st["path"] = None  # do not expose server filesystem paths in Hosted Mode
         return jsonify(
             {
                 "ok": True,
@@ -213,7 +215,7 @@ def api_status():
                     "beta_key_enabled": bool(config.BETA_GEMINI_API_KEY),
                     "model": config.FREE_BETA_MODEL,
                 },
-                "tectonic": resume_builder.check_tectonic_status(),
+                "tectonic": tec_st,
                 "gmail": {
                     "enabled": False,
                     "credentials_file_exists": False,

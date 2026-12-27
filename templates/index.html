@@ -1306,6 +1306,7 @@
               <div class="card-subtitle">Edit directly and save; validated before overwriting</div>
             </div>
             <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-danger hidden" id="btn-reset-local-data">Clear Saved Data</button>
               <button type="button" class="btn btn-sm" id="btn-format-json">Format JSON</button>
               <button type="button" class="btn btn-sm btn-primary" id="btn-save-master">Save Master Bank</button>
             </div>
@@ -1363,10 +1364,27 @@
       }
       return headers;
     }
+    function isOldSampleSeed(data) {
+      if (!data || typeof data !== "object") return false;
+      const p = data.profile || {};
+      const ids = (data.projects || []).map((x) => x && x.id);
+      return (
+        (p.name === "Your Name" && p.email === "you@example.com") ||
+        ids.includes("proj_sample_analytics") ||
+        ids.includes("proj_sample_ml_app")
+      );
+    }
     function getLocalMasterData() {
       try {
         const raw = localStorage.getItem(LS_KEYS.masterData);
-        return raw ? JSON.parse(raw) : null;
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // Auto-purge stale sample JSON saved by pre-fix versions before user ever saved/merged
+        if (HOSTED_MODE && localStorage.getItem("rolefit_user_saved") !== "true" && isOldSampleSeed(parsed)) {
+          localStorage.removeItem(LS_KEYS.masterData);
+          return null;
+        }
+        return parsed;
       } catch {
         return null;
       }
@@ -1484,6 +1502,7 @@
         const gPill = $("pill-gemini");
         if (HOSTED_MODE) {
           $("beta-banner").classList.remove("hidden");
+          $("btn-reset-local-data").classList.remove("hidden");
           $("pill-gmail").classList.add("hidden");
           $("btn-gmail-draft").classList.add("hidden");
           $("btn-copy-email-download-pdf").classList.remove("hidden");
@@ -2466,6 +2485,15 @@
         </div>` : ""}
       `;
     }
+
+    $("btn-reset-local-data").addEventListener("click", () => {
+      if (!confirm("Clear your saved profile data from this browser?")) return;
+      localStorage.removeItem(LS_KEYS.masterData);
+      localStorage.removeItem("rolefit_user_saved");
+      loadMasterData();
+      switchTab("master");
+      toast("Cleared saved browser data.", "ok");
+    });
 
     $("btn-format-json").addEventListener("click", () => {
       try {
