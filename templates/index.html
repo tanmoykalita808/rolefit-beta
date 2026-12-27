@@ -2362,20 +2362,33 @@
       searchTimer = setTimeout(loadApplications, 220);
     });
 
-    // Master Bank Tab
+    function emptyMasterData() {
+      return {
+        profile: {
+          name: "",
+          headline: "",
+          email: "",
+          phone: "",
+          location: "",
+          linkedin: "",
+          github: "",
+          portfolio: "",
+          default_summary: "",
+        },
+        education: [],
+        experience: [],
+        projects: [],
+        skills: {},
+        certifications: [],
+        achievements: [],
+        leadership: [],
+      };
+    }
+
+    // Master Bank / Your Data Tab
     async function loadMasterData() {
       if (HOSTED_MODE) {
-        let local = getLocalMasterData();
-        if (!local) {
-          try {
-            // Show starter template without prematurely marking localStorage as saved user data
-            const res = await api("/api/master-data");
-            local = res.data;
-          } catch (err) {
-            toast(err.message, "err");
-            return;
-          }
-        }
+        const local = getLocalMasterData() || emptyMasterData();
         $("master-json-editor").value = JSON.stringify(local, null, 2);
         $("master-error").classList.add("hidden");
         renderMasterSummary(local);
@@ -2393,11 +2406,31 @@
 
     function renderMasterSummary(data) {
       const p = data.profile || {};
+      const edus = data.education || [];
       const exps = data.experience || [];
       const projs = data.projects || [];
       const leads = data.leadership || [];
       const certs = data.certifications || [];
+      const achs = data.achievements || [];
       const skills = Object.entries(data.skills || {});
+      const totalSkills = skills.reduce((sum, [, list]) => sum + (Array.isArray(list) ? list.length : 0), 0);
+      const hasProfileText = Object.values(p).some((v) => String(v || "").trim().length > 0);
+      const isEmpty = !hasProfileText && !edus.length && !exps.length && !projs.length && !totalSkills && !leads.length && !certs.length && !achs.length;
+
+      if (isEmpty) {
+        $("master-summary").innerHTML = `
+          <div style="text-align:center;padding:18px 8px;color:var(--text-soft);">
+            <div class="meta-tags" style="justify-content:center;margin-top:0;margin-bottom:10px;">
+              <span class="tag">0 Projects</span>
+              <span class="tag">0 Experience</span>
+              <span class="tag">0 Skills</span>
+            </div>
+            <strong style="display:block;color:var(--text);font-size:13px;margin-bottom:4px;">No data yet</strong>
+            <span style="font-size:12px;">Upload your resume or paste your details above to get started.</span>
+          </div>
+        `;
+        return;
+      }
 
       $("master-summary").innerHTML = `
         <div style="margin-bottom:12px;">
@@ -2419,7 +2452,7 @@
         </div>
         ${leads.map((l) => `<div class="proj-item"><strong>${escapeHtml(l.title)}</strong><span>${escapeHtml(l.organization || l.description || "")}</span></div>`).join("")}` : ""}
         <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:12px 0 6px;">
-          Skill Groups (${skills.length})
+          Skill Groups (${skills.length}) &middot; ${totalSkills} Skills
         </div>
         <div class="meta-tags">
           ${skills.map(([cat, list]) => `<span class="tag">${escapeHtml(cat)} (${list.length})</span>`).join("")}

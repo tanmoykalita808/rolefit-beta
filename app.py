@@ -29,15 +29,24 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _load_sample_master_data() -> dict:
-    if config.SAMPLE_MASTER_DATA_PATH.exists():
-        return json.loads(config.SAMPLE_MASTER_DATA_PATH.read_text(encoding="utf-8"))
+def _empty_master_data() -> dict:
+    """Blank profile schema used for new Hosted Beta users (no sample/placeholder leakage)."""
     return {
-        "profile": {"name": "Your Name", "email": "", "phone": "", "location": "", "linkedin": "", "github": "", "portfolio": "", "default_summary": ""},
+        "profile": {
+            "name": "",
+            "headline": "",
+            "email": "",
+            "phone": "",
+            "location": "",
+            "linkedin": "",
+            "github": "",
+            "portfolio": "",
+            "default_summary": "",
+        },
         "education": [],
         "experience": [],
-        "projects": [{"id": "proj_sample", "name": "Sample Project", "tagline": "", "url": "", "date": "", "tech_stack": ["Python"], "keywords": [], "bullets": ["Describe your project here via Smart Magic Import."]}],
-        "skills": {"Programming": ["Python"]},
+        "projects": [],
+        "skills": {},
         "leadership": [],
         "achievements": [],
         "certifications": [],
@@ -46,7 +55,7 @@ def _load_sample_master_data() -> dict:
 
 def _load_master_data() -> dict:
     if config.HOSTED_MODE:
-        return _load_sample_master_data()
+        return _empty_master_data()
     if not config.MASTER_DATA_PATH.exists():
         raise FileNotFoundError(f"Master data file not found: {config.MASTER_DATA_PATH}")
     return json.loads(config.MASTER_DATA_PATH.read_text(encoding="utf-8"))
@@ -61,7 +70,7 @@ def _resolve_request_master_data(payload: Optional[dict] = None) -> dict:
         if isinstance(candidate, dict) and candidate.get("profile") is not None:
             _validate_master_data(candidate)
             return candidate
-        return _load_sample_master_data()
+        return _empty_master_data()
     return _load_master_data()
 
 
@@ -71,7 +80,9 @@ def _validate_master_data(data: dict) -> None:
     for key in ("profile", "projects", "skills"):
         if key not in data:
             raise ValueError(f"Missing required top-level key: '{key}'.")
-    if not isinstance(data["projects"], list) or not data["projects"]:
+    if not isinstance(data["projects"], list):
+        raise ValueError("'projects' must be a list.")
+    if not config.HOSTED_MODE and not data["projects"]:
         raise ValueError("'projects' must be a non-empty list.")
 
 
@@ -192,7 +203,6 @@ def index():
 @app.route("/api/status", methods=["GET"])
 def api_status():
     if config.HOSTED_MODE:
-        sample = _load_sample_master_data()
         return jsonify(
             {
                 "ok": True,
@@ -213,7 +223,7 @@ def api_status():
                 },
                 "master_data": {
                     "ok": True,
-                    "project_count": len(sample.get("projects", [])),
+                    "project_count": 0,
                     "candidate_name": "",
                 },
                 "stats": {
