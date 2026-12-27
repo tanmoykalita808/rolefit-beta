@@ -893,7 +893,7 @@
       </div>
 
       <nav class="tabs" aria-label="Primary navigation">
-        <button class="tab-btn" data-tab="master">Your Data</button>
+        <button class="tab-btn active" data-tab="master">Your Data</button>
         <button class="tab-btn" data-tab="workspace">Workspace</button>
         <button class="tab-btn" data-tab="applications">Applications (<span id="nav-app-count">0</span>)</button>
       </nav>
@@ -1186,7 +1186,7 @@
     </section>
 
     <!-- ==================== YOUR DATA TAB ==================== -->
-    <section id="view-master" class="view">
+    <section id="view-master" class="view active">
       <!-- Upload Resume to Sync Your Data -->
       <div class="card import-card">
         <div class="card-header">
@@ -2459,6 +2459,7 @@
       try {
         const res = await api("/api/master-data", { method: "PUT", body: { data: parsed } });
         if (HOSTED_MODE) setLocalMasterData(res.data);
+        localStorage.setItem("rolefit_user_saved", "true");
         renderMasterSummary(res.data);
         toast(HOSTED_MODE ? "Master Bank saved in your browser!" : "master_data.json saved!", "ok");
         loadStatus();
@@ -2691,6 +2692,7 @@
         if (HOSTED_MODE) mergeBody.master_data = getLocalMasterData();
         const res = await api("/api/master-bank/confirm-merge", { method: "POST", body: mergeBody });
         if (HOSTED_MODE) setLocalMasterData(res.data);
+        localStorage.setItem("rolefit_user_saved", "true");
         $("master-json-editor").value = JSON.stringify(res.data, null, 2);
         renderMasterSummary(res.data);
         const addedTotal = Object.values(res.added || {}).reduce((a, b) => a + b, 0);
@@ -2979,6 +2981,7 @@ Output sections (include only sections present in the text):
         if (HOSTED_MODE) mergeBody.master_data = getLocalMasterData();
         const res = await api("/api/master/merge", { method: "POST", body: mergeBody });
         if (HOSTED_MODE) setLocalMasterData(res.data);
+        localStorage.setItem("rolefit_user_saved", "true");
         $("master-json-editor").value = JSON.stringify(res.data, null, 2);
         renderMasterSummary(res.data);
         const added = res.summary?.added || {};
@@ -3001,17 +3004,14 @@ Output sections (include only sections present in the text):
       }
     });
 
-    // Boot: smart default tab (fresh Hosted Beta users land on Your Data)
+    // Boot: always open Your Data unless user explicitly saved/merged profile data
     if (HOSTED_MODE) {
       $("byok-key-input").value = getByokKey();
       const savedModel = localStorage.getItem(LS_KEYS.model) || "gemini-3.5-flash-lite";
       $("byok-model-select").value = savedModel;
       $("byok-model-custom").value = localStorage.getItem(LS_KEYS.modelCustom) || "";
-      const hasSavedProfile = Boolean(getLocalMasterData());
-      switchTab(hasSavedProfile ? "workspace" : "master");
-    } else {
-      switchTab("workspace");
     }
+    switchTab(localStorage.getItem("rolefit_user_saved") === "true" ? "workspace" : "master");
     loadStatus();
   </script>
 </body>
